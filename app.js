@@ -694,6 +694,26 @@ function shopRow(list, src, it, on, button) {
   list.appendChild(row);
 }
 
+// Dükkan bölümleri açılır-kapanır; hangisinin açık olduğu oturum boyunca hatırlanır (alışverişten sonra liste yenilense de)
+const shopOpen = {};
+function shopSection(list, key, title, mine, total) {
+  const d = document.createElement('details');
+  d.className = 'shop-sec';
+  d.open = !!shopOpen[key];
+  d.innerHTML = `<summary>${title} <small>${mine}/${total}</small></summary>`;
+  d.ontoggle = () => (shopOpen[key] = d.open);
+  list.appendChild(d);
+  return d;
+}
+const useButton = (text, on, act) => {
+  const b = document.createElement('button');
+  b.className = 'btn';
+  b.textContent = text;
+  b.disabled = on;
+  b.onclick = act;
+  return b;
+};
+
 function priceButton(it, onBuy) {
   const b = document.createElement('button');
   b.className = 'btn buy';
@@ -707,73 +727,48 @@ function priceButton(it, onBuy) {
 function buildShop() {
   $('shopCoins').textContent = data.coins;
   const list = $('shopList');
-  list.innerHTML = '<h3>Kıyafetler</h3>';
-  for (const o of OUTFIT_SHOP) {
-    const worn = data.look.outfit === o.id;
+  list.innerHTML = '';
+  // Her eşya türü için satır: ikon, açık mı, sahip mi ve düğme
+  const outfitRow = (box, o) => {
+    const worn = data.look.outfit === o.id, mine = data.outfits.includes(o.id);
     let b;
-    if (!data.outfits.includes(o.id) && o.level !== undefined) { // sınıf ödülü: henüz kilitli
-      b = document.createElement('button');
-      b.className = 'btn';
-      b.textContent = Levels.need(o.level).name;
+    if (!mine && o.level !== undefined) { // sınıf ödülü: henüz kilitli
+      b = useButton(Levels.need(o.level).name, true);
       b.title = `${Levels.need(o.level).name}'a geçince açılır`;
-      b.disabled = true;
-    } else if (!data.outfits.includes(o.id) && o.fest) b = festButton(o.id);
-    else if (!data.outfits.includes(o.id)) b = priceButton(o, () => buyOutfit(o));
-    else {
-      b = document.createElement('button');
-      b.className = 'btn';
-      b.textContent = worn ? 'Giyili' : 'Giy';
-      b.disabled = worn;
-      b.onclick = () => wearOutfit(o.id);
-    }
-    shopRow(list, icons['outfit:' + o.id] ||= Scene.outfitIcon(o.id), o, worn, b);
-  }
-
-  list.insertAdjacentHTML('beforeend', '<h3>Oda temaları</h3>');
-  for (const th of THEME_SHOP) {
+    } else if (!mine && o.fest) b = festButton(o.id);
+    else if (!mine) b = priceButton(o, () => buyOutfit(o));
+    else b = useButton(worn ? 'Giyili' : 'Giy', worn, () => wearOutfit(o.id));
+    shopRow(box, icons['outfit:' + o.id] ||= Scene.outfitIcon(o.id), o, worn, b);
+  };
+  const themeRow = (box, th) => {
     const on = data.theme === th.id, mine = data.themes.includes(th.id);
-    let b;
-    if (!mine && th.fest) b = festButton(th.id);
-    else if (!mine) b = priceButton(th, () => buyTheme(th));
-    else {
-      b = document.createElement('button');
-      b.className = 'btn';
-      b.textContent = on ? 'Kullanılıyor' : 'Kullan';
-      b.disabled = on;
-      b.onclick = () => useTheme(th.id);
-    }
-    shopRow(list, icons['theme:' + th.id] ||= Scene.themeIcon(th.id), th, on, b);
-  }
-
-  list.insertAdjacentHTML('beforeend', '<h3>Pencere manzaraları</h3>');
-  for (const v of VIEW_SHOP) {
+    const b = !mine ? (th.fest ? festButton(th.id) : priceButton(th, () => buyTheme(th))) : useButton(on ? 'Kullanılıyor' : 'Kullan', on, () => useTheme(th.id));
+    shopRow(box, icons['theme:' + th.id] ||= Scene.themeIcon(th.id), th, on, b);
+  };
+  const viewRow = (box, v) => {
     const on = data.window === v.id, mine = data.windows.includes(v.id);
-    let b;
-    if (!mine) b = priceButton(v, () => buyView(v));
-    else {
-      b = document.createElement('button');
-      b.className = 'btn';
-      b.textContent = on ? 'Kullanılıyor' : 'Kullan';
-      b.disabled = on;
-      b.onclick = () => useView(v.id);
-    }
-    shopRow(list, icons['view:' + v.id] ||= Scene.viewIcon(v.id), v, on, b);
-  }
+    const b = !mine ? priceButton(v, () => buyView(v)) : useButton(on ? 'Kullanılıyor' : 'Kullan', on, () => useView(v.id));
+    shopRow(box, icons['view:' + v.id] ||= Scene.viewIcon(v.id), v, on, b);
+  };
+  const itemRow = (box, it) => {
+    const on = data.equipped.includes(it.id), mine = data.owned.includes(it.id);
+    const b = !mine ? (it.fest ? festButton(it.id) : priceButton(it, () => buy(it))) : useButton(on ? 'Kaldır' : 'Yerleştir', false, () => toggleItem(it.id));
+    shopRow(box, icons[it.id] ||= Scene.icon(it.id), it, on, b);
+  };
+  const count = (arr, owned) => [arr.filter(x => owned.includes(x.id)).length, arr.length];
+  const sec = (key, title, arr, owned, row) => { const box = shopSection(list, key, title, ...count(arr, owned)); arr.forEach(x => row(box, x)); };
 
-  list.insertAdjacentHTML('beforeend', '<h3>Oda ve aksesuarlar</h3>');
-  for (const it of SHOP) {
-    const on = data.equipped.includes(it.id);
-    let b;
-    if (!data.owned.includes(it.id) && it.fest) b = festButton(it.id);
-    else if (!data.owned.includes(it.id)) b = priceButton(it, () => buy(it));
-    else {
-      b = document.createElement('button');
-      b.className = 'btn';
-      b.textContent = on ? 'Kaldır' : 'Yerleştir';
-      b.onclick = () => toggleItem(it.id);
-    }
-    shopRow(list, icons[it.id] ||= Scene.icon(it.id), it, on, b);
-  }
+  const normal = x => !x.fest;
+  sec('outfit', 'Kıyafetler', OUTFIT_SHOP.filter(normal), data.outfits, outfitRow);
+  sec('theme', 'Oda temaları', THEME_SHOP.filter(normal), data.themes, themeRow);
+  sec('view', 'Pencere manzaraları', VIEW_SHOP, data.windows, viewRow);
+  sec('item', 'Oda ve aksesuarlar', SHOP.filter(normal), data.owned, itemRow);
+  // Etkinlik ödülleri satılmaz; etkinlik sürerken oturum bitirerek kazanılır. Hepsi tek bölümde toplanır.
+  const fo = OUTFIT_SHOP.filter(x => x.fest), ft = THEME_SHOP.filter(x => x.fest), fi = SHOP.filter(x => x.fest);
+  const got = count(fo, data.outfits)[0] + count(ft, data.themes)[0] + count(fi, data.owned)[0];
+  const box = shopSection(list, 'fest', 'Etkinlik ödülleri', got, fo.length + ft.length + fi.length);
+  box.insertAdjacentHTML('beforeend', '<p class="shop-note">Satılmaz: yılın dört etkinliğinde, etkinlik sürerken odak oturumu bitirerek kazanılır.</p>');
+  fo.forEach(x => outfitRow(box, x)); ft.forEach(x => themeRow(box, x)); fi.forEach(x => itemRow(box, x));
 }
 
 // Etkinlik ödülleri satılmaz: etkinlik sürerken oturum bitirerek açılır
