@@ -135,11 +135,10 @@ const Castle = (() => {
   fill(13, 26, 19, 28, '~');
   put([[13, 26], [15, 26], [18, 26], [14, 28], [17, 28], [19, 27], [13, 28]], 'N');
   put([[16, 27]], '&');
-  //   '4' oyuncunun kendi balkabağı parseli (kapının hemen sağında; bitki dinamik çizilir)
-  put([[17, 26]], '4');
-  // Kulübe
+  // Kulübe ve önündeki küçük bahçe: '4' oyuncunun tahta çerçeveli balkabağı yatağı (bitki dinamik çizilir),
+  // iki yanında çiçek, altında alçak çit; solda tarlanın çiti, sağda çam
   fill(21, 25, 22, 26, 'C');
-  put([[21, 28], [22, 28]], 'f');
+  put([[22, 28]], '4'); put([[21, 28], [23, 28]], 'f'); fill(20, 29, 23, 29, '=');
   // Uçuş sahası, halkalar ve seyirci kuleleri
   fill(25, 25, 40, 29, 'I');
   put([[25, 26], [25, 27], [25, 28], [40, 26], [40, 27], [40, 28]], 'M');
@@ -728,11 +727,13 @@ const Castle = (() => {
           px(c, X + 6, Y + 7, 1, 7, '#b85a1a'); px(c, X + 9, Y + 7, 1, 7, '#b85a1a'); px(c, X + 4, Y + 8, 1, 2, '#f5a547');
           px(c, X + 7, Y + 5, 2, 2, '#4a7a3a'); px(c, X + 9, Y + 4, 3, 2, '#5aaa4a');
           break;
-        case '4': // oyuncunun parseli: sürülmüş toprakta kabarık tümsek ve isim kazığı (kurdele ve bitki dinamik)
-          px(c, X, Y, T, T, '#8a6444');
-          for (let k = 0; k < 4; k++) { px(c, X, Y + 2 + k * 4, T, 1, '#6e4e34'); px(c, X, Y + 3 + k * 4, T, 1, '#9a7454'); }
-          px(c, X + 1, Y + 9, 12, 6, '#4e3424'); px(c, X + 2, Y + 9, 10, 5, '#6a4a32'); px(c, X + 2, Y + 9, 10, 1, '#8a6444');
-          px(c, X + 13, Y + 1, 2, 13, '#4a3424'); px(c, X + 13, Y + 1, 1, 13, '#8a6a4a'); // kazık
+        case '4': // oyuncunun yatağı: çimende tahta çerçeveli, kabarık topraklı yatak ve isim kazığı (kurdele ve bitki dinamik)
+          grass(c, X, Y, x, y);
+          px(c, X, Y + 3, T, 13, '#4a3424'); px(c, X + 1, Y + 4, 14, 11, '#8a6444'); // tahta çerçeve
+          px(c, X + 1, Y + 4, 14, 1, '#a8825a'); px(c, X + 1, Y + 14, 14, 1, '#6e4e34');
+          px(c, X + 2, Y + 6, 12, 8, '#5e4230'); px(c, X + 3, Y + 7, 10, 6, '#6a4a32'); // toprak
+          for (let k = 0; k < 3; k++) px(c, X + 3, Y + 8 + k * 2, 10, 1, '#5a3e2a');
+          px(c, X + 13, Y - 2, 2, 12, '#4a3424'); px(c, X + 13, Y - 2, 1, 12, '#8a6a4a'); // kazık
           break;
         case '9': { // Asa Arenası kemeri: yosunlu iki taş sütun, kemer taşı ve rünler; içi drawGrounds'ta girdap
           grass(c, X, Y, x, y);
@@ -1008,8 +1009,8 @@ const Castle = (() => {
     for (const ch of 'TjoE') PROP_FLOOR[ch] = (c2, X, Y, x, y) => floorStone(c2, X, Y, x, y);
     for (const ch of 'cJ') PROP_FLOOR[ch] = (c2, X, Y, x, y) => (y < 0 ? baseFloor(c2, X, Y, x, y) : floorStone(c2, X, Y, x, y, '#5e566a', '#544c60', '#6a7a62'));
     for (const ch of 'Hh') PROP_FLOOR[ch] = floorWood;
-    for (const ch of 'Rzel=+C@[9') PROP_FLOOR[ch] = grass;
-    for (const ch of 'N&4') PROP_FLOOR[ch] = soil;
+    for (const ch of 'Rzel=+C@[94') PROP_FLOOR[ch] = grass;
+    for (const ch of 'N&') PROP_FLOOR[ch] = soil;
     for (const ch of '()') PROP_FLOOR[ch] = (c2, X, Y) => px(c2, X, Y, T, T, '#5a3a62');
     for (const ch of 'Lm') PROP_FLOOR[ch] = (c2, X, Y) => px(c2, X, Y, T, T, '#c4a080');
     const BW = MW * T, BH = (MH + NORTH) * T, before = c.getImageData(0, 0, BW, BH).data;
@@ -1336,7 +1337,7 @@ const Castle = (() => {
       focus: 'Şşş… bilgi sessizlikte büyür.' },
     { name: 'Bahçıvan Hollis', look: { house: 'kehribar', hair: 'kahve', skin: 2 }, beard: true,
       extra: { H: '#6a5a3a', h: '#8a7a4a', O: '#4a3e2a', C: '#7a9a4a', c: '#5a7a3a', R: '#8a6a4a' }, area: [12, 23, 20, 24], start: [18, 23],
-      lines: ['Kapının hemen sağındaki parsel senin! Tohum ek; sen odaklandıkça o da büyür.', 'Bu balkabakları Cadılar Gecesi\'ne yetişecek!', 'Gölün kıyısında yürümek kafayı dinlendirir.', 'Toprağa sabır ekersen başarı biçersin.', 'Ormana fazla yaklaşma; oradaki gözler hep uyanık.'],
+      lines: ['Kulübemin önündeki küçük bahçe senin! Tohum ek; sen odaklandıkça o da büyür.', 'Bu balkabakları Cadılar Gecesi\'ne yetişecek!', 'Gölün kıyısında yürümek kafayı dinlendirir.', 'Toprağa sabır ekersen başarı biçersin.', 'Ormana fazla yaklaşma; oradaki gözler hep uyanık.'],
       focus: 'Ben tarlaya bakarım, sen derslerine.' },
     { name: 'Hoca Swift', look: { house: 'safir', hair: 'sari', skin: 1 }, hat: 'hat',
       extra: { H: '#c8c8d0', h: '#e0e0e8', O: '#5a6a8a' }, area: [26, 25, 39, 29], start: [32, 27],
@@ -1586,7 +1587,7 @@ const Castle = (() => {
     if (ci >= 0) return { fn: () => readTrophies(ci), d: tileDist(cabTiles[ci]) };
     const mg = magicNear();
     if (mg) return { fn: () => readMagic(mg), d: tileDist(mg) };
-    if (signNear()) return { fn: () => say('Tabela', '← Göl ve iskele (balık) · ↓ Balkabağı tarlası (kendi parselin!) ve kulübe · Uçuş sahası (halka yarışı) · yolun sonunda, ormandaki açıklıkta Asa Arenası →', { x: 18 * T + 8, y: 22 * T }, 5), d: tileDist([18, 22]) };
+    if (signNear()) return { fn: () => say('Tabela', '← Göl ve iskele (balık) · ↓ Balkabağı tarlası ve kulübe (önünde kendi bahçen!) · Uçuş sahası (halka yarışı) · yolun sonunda, ormandaki açıklıkta Asa Arenası →', { x: 18 * T + 8, y: 22 * T }, 5), d: tileDist([18, 22]) };
     for (const [x, y] of GLASSES) if (nearTile([x, y], 24)) return { fn: readGlasses, d: tileDist([x, y]) };
     const rm = roamerNear();
     if (rm) return { fn: () => say(rm.name, `${rm.name} ${ROAM_LINES[Math.floor(Math.random() * ROAM_LINES.length)]}`, rm, 3), d: Math.hypot(rm.x - player.x, rm.y - player.y) };
@@ -1819,7 +1820,7 @@ const Castle = (() => {
     { id: 'owls', cat: 'castle', giver: 'Pip', where: 'Baykuşhane', reward: 2, ask: 'Bir molada baykuşhanedeki dört baykuşu besle (tüneklerine gidip E).', need: 1, count: c => c.owls || 0 },
     { id: 'books', cat: 'castle', giver: 'Madam Quillby', where: 'Kütüphane', reward: 2, ask: 'Bir molada kalede kaybolan üç kitabımı bulup getir.', need: 1, count: c => c.books || 0 },
     { id: 'ball', cat: 'castle', giver: 'Madam Velora', where: 'Kehanet Kulesi', reward: 2, ask: 'Bir molada büyük kristal küreye bak.', need: 1, count: c => c.ball || 0 },
-    { id: 'pumpkin', cat: 'castle', giver: 'Bahçıvan Hollis', where: 'Balkabağı tarlası', reward: 2, ask: 'Tarladaki parseline git: tohum ek, balkabağını sula ya da hasat et.', need: 1, count: c => c.pumpkin || 0 },
+    { id: 'pumpkin', cat: 'castle', giver: 'Bahçıvan Hollis', where: 'Kulübenin bahçesi', reward: 2, ask: 'Kulübenin önündeki bahçene git: tohum ek, balkabağını sula ya da hasat et.', need: 1, count: c => c.pumpkin || 0 },
     { id: 'arena1', cat: 'castle', giver: 'Hoca Swift', where: 'Asa Arenası', reward: 2, ask: "Doğu ormanındaki Asa Arenası'nda bir maç bitir.", need: 1, count: c => c.duel || 0 },
     { id: 'arena2', cat: 'castle', giver: 'Hoca Swift', where: 'Asa Arenası', reward: 3, ask: "Asa Arenası'nda ilk ikiye gir.", need: 1, count: c => c.duelTop || 0 },
     { id: 'brew', cat: 'castle', giver: 'Professor Ashdown', where: 'İksir zindanı', reward: 2, ask: 'Odandaki kazanda bir iksir demlemeye başla.', need: 1, count: c => c.brew || 0 },
@@ -3075,7 +3076,7 @@ const Castle = (() => {
       if (room === 'lib' || room === 'hall') bump(room);
       if (withTask) bump('taskSess');
       if (data.cycle % 4 === 0) bump('cycle'); // uzun molaya ulaşıldı
-      if (data.pumpkin && !data.pumpkin.told && pumpkinGrowth() >= 1) { data.pumpkin.told = true; save(); setTimeout(() => sendMail('Balkabağın olgunlaştı! Bahçedeki tarlana gidip hasat et.'), 4000); }
+      if (data.pumpkin && !data.pumpkin.told && pumpkinGrowth() >= 1) { data.pumpkin.told = true; save(); setTimeout(() => sendMail('Balkabağın olgunlaştı! Kulübenin önündeki bahçene gidip hasat et.'), 4000); }
       if (Room.live()) bump('roomSess');
       renderQuests();
     },
