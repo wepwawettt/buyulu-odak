@@ -227,8 +227,10 @@ const Castle = (() => {
   const HAT = ['.....KK.....', '....KHHK....', '...KHHhHK...', '..KCCcCCcK..', 'KKHHHHHHHHKK'];
   const BEANIE = ['.KK......KK.', '.KPK....KPK.', 'KHPHKKKKHPHK', 'KCcCcCcCcCcK'];
 
-  const CAT = ['......K.K', '......KKK', 'K.KKKKKYK', '.KKKKKKKK', '..KKKKKK.', '..K.K.KK.'];
-  const CAT_B = '...K.K.K.';
+  // Kedi (yandan yürür, başı izleyene dönük: iki göz, pembe burun, kıvrık kuyruk). K gövde, k sırt ışığı, Y göz, P burun
+  const CAT = ['.K.....K..K.', 'K......KKKK.', 'K.....KKKKKK', '.K....KYKKYK', '..kkkkKKKPKK', '..KKKKKKKKK.', '..KKKKKKKK..', '..K.K..K.K..'];
+  const CAT_B = '...K.K..K.K.'; // yürüme adımı
+  const CAT_BLINK = '.K....KKKKKK';
   const GHOST = [
     '..GGGGG..', '.GGGGGGG.', 'GGGGGGGGG', 'GGEGGGEGG', 'GGEGGGEGG',
     'GBGGGGGBG', 'GGGGoGGGG', 'GGGGGGGGG', 'GGGGGGGGG', 'G.GG.GG.G',
@@ -2511,7 +2513,11 @@ const Castle = (() => {
       Scene.drawPet(ctx, x, y, Pet.info(), t);
     } else if (a.kind === 'cat') {
       const step = a.moving && Math.floor(t * 8) % 2;
-      sprite(ctx, CAT, { K: '#4e4260', Y: '#f0d040' }, x - 4, y - 6, a.dir === 'left', step ? { 5: CAT_B } : null);
+      px(ctx, x - 5, y - 1, 10, 2, 'rgba(40,25,30,0.2)');
+      const over = {};
+      if (step) over[7] = CAT_B;
+      if ((t + a.x * 0.01) % 4 < 0.15) over[3] = CAT_BLINK; // ara sıra göz kırpar
+      sprite(ctx, CAT, { K: '#4e4260', k: '#6e5e88', Y: '#f0d040', P: '#e890a0' }, x - 6, y - 8, a.dir === 'left', over);
     } else if (a.kind === 'toad') {
       const hop = a.moving ? Math.round(Math.abs(Math.sin(t * 10)) * 3) : 0;
       px(ctx, x - 3, y - 1, 7, 1, 'rgba(0,0,0,0.25)');
