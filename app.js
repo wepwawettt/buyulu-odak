@@ -243,7 +243,7 @@ document.getElementById('noteBox').onsubmit = e => {
   if (!text) return;
   const tag = activeTask()?.tag;
   (today().notes ||= []).push({ at: new Date().toTimeString().slice(0, 5), text, ...(tag && { tag }) });
-  save();
+  Castle.quest('note'); // kaydeder
   toast('Not kaydedildi. Takvimde bugüne tıklayınca görünür.');
   if (shownDay === todayKey()) showDay(shownDay);
 };

@@ -396,6 +396,14 @@ canvas[hidden] { display: none !important; }
 .quest.ready span { color: #f2d27a; }
 .quest.claimed { opacity: 0.55; }
 .quest.claimed span { text-decoration: line-through; }
+.quest { position: relative; }
+.quest-swap {
+  position: absolute; right: 0; top: 0; background: none; border: 0; color: var(--muted); font-size: 16px; line-height: 1;
+  cursor: pointer; padding: 0 2px;
+}
+.quest-swap:hover { color: var(--gold); }
+.quest-trio { font-size: 15px; color: var(--muted); border-top: 1px dashed #4a4266; padding-top: 4px; }
+.quest-trio.claimed { color: #b8d890; }
 .map-bubble {
   position: absolute; z-index: 2; transform: translate(-50%, -100%);
   background: #fffbea; color: #3a2e48; padding: 2px 7px 3px; max-width: 38%;

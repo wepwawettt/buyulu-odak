@@ -353,6 +353,7 @@ const Odam = (() => {
     if (!hasAll(p)) return toast('Malzemen eksik: molada kalede parıldayan yerlerden topla.');
     for (const [k, n] of Object.entries(p.needs)) pantry()[k] -= n;
     data.brew = { id, sec: 0 };
+    Castle.quest('brew');
     save(); renderBrew(); syncScene();
     toast(`${potion().name} demlenmeye başladı. Odaklandıkça dolacak.`);
   }

@@ -73,7 +73,8 @@ const Arena = (() => {
     chests[6].loot = [pool.pop(), 'potion'];
     shuffle([...pool, 'potion', 'shield', 'feather']).forEach((k, i) => (chests[i].loot = [k]));
     blockedTiles = new Set();
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (tileSolid(x, y) || inChest(x * T + 8, y * T + 8)) blockedTiles.add(y * W + x);
+    // yol haritası: büyücünün karonun ortasında gerçekten durabildiği karolar (büyük sandık iki karoyu kaplar)
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (blockedFeet(x * T + 8, y * T + 10)) blockedTiles.add(y * W + x);
     const hairs = Object.keys(Scene.HAIR), mine = SPAWNS.find(c => c[2] === o.look.house) || SPAWNS[0], rest = SPAWNS.filter(c => c !== mine);
     me = mk({ ...o.look }, 'Sen', false, mine);
     wizards = [me, ...BOT_NAMES.map((n, i) => mk({ house: rest[i][2], hair: hairs[Math.floor(Math.random() * hairs.length)],
@@ -212,7 +213,8 @@ const Arena = (() => {
   }
 
   // ---------- Sandıklar ve yerdeki eşyalar ----------
-  const chestNear = w => chests.find(c => !c.opened && Math.hypot(c.x - w.x, c.y - w.y) < 18);
+  // büyük sandığın yanındaki karolar ortasından daha uzak; açma mesafesi ona göre
+  const chestNear = w => chests.find(c => !c.opened && Math.hypot(c.x - w.x, c.y - w.y) < (c.big ? 26 : 21));
   function openChest(c) {
     c.opened = true;
     c.loot.forEach((k, i) => items.push({ x: c.x + (c.loot.length > 1 ? (i ? 6 : -6) : 0), y: c.y + 12, kind: k, ready: now + 0.2 }));
@@ -330,6 +332,16 @@ const Arena = (() => {
     const d = tgt ? Math.hypot(tgt.x - w.x, tgt.y - w.y) : 1e9, see = tgt && los(w.x, w.y, tgt.x, tgt.y), s = SPELLS[w.wand || 'none'];
     if (w.think <= 0) { // hedef seç: sis > asa/iksir/sandık > rakip
       w.think = 0.3;
+      // takılma emniyeti: yürümeye çalışıp ~1 sn yerinden kıpırdamadıysa kısa süre rastgele bir yöne kay
+      const moved = Math.hypot(w.x - (w.lx ?? w.x), w.y - (w.ly ?? w.y)); w.lx = w.x; w.ly = w.y;
+      w.stuck = w.tried && !w.open && moved < 1.5 ? (w.stuck || 0) + 1 : 0;
+      if (w.stuck >= 3) { // açık bir yön seç (duvara doğru kaymasın)
+        w.stuck = 0;
+        for (let k = 0; k < 8; k++) {
+          const a = Math.random() * Math.PI * 2, x = Math.cos(a), y = Math.sin(a);
+          if (!blockedFeet(w.x + x * 8, w.y + y * 8)) { w.unstick = { until: now + 0.6, x, y }; break; }
+        }
+      }
       const near = list => list.reduce((a, b) => (Math.hypot(b.x - w.x, b.y - w.y) < Math.hypot(a.x - w.x, a.y - w.y) ? b : a), list[0]);
       const wantItems = items.filter(it => (!w.wand && WANDS.includes(it.kind)) || (it.kind === 'potion' && w.hp < MAXHP) || it.kind === 'feather' || (it.kind === 'shield' && !w.scroll));
       const closed = chests.filter(c => !c.opened);
@@ -346,6 +358,7 @@ const Arena = (() => {
     const c = chestNear(w);
     if (c && w.goal === c && !w.open) w.open = { c, t: 0 };
     if (w.open) { /* sandık açılırken bekler */ }
+    else if (w.unstick && now < w.unstick.until) { w.mx = w.unstick.x; w.my = w.unstick.y; }
     else if (w.path.length) {
       const [nx, ny] = w.path[0], px = nx * T + 8, py = ny * T + 10;
       if (Math.hypot(px - w.x, py - w.y) < 4) w.path.shift();
@@ -353,8 +366,12 @@ const Arena = (() => {
     } else if (tgt && see) { // dövüş: menzilin ortasında kal, yana kay
       const ux = (tgt.x - w.x) / d, uy = (tgt.y - w.y) / d, want = s.range * 0.6;
       const k = d > want + 10 ? 1 : d < want - 15 ? -1 : 0;
-      w.mx = ux * k - uy * w.strafe * 0.8; w.my = uy * k + ux * w.strafe * 0.8;
+      const step = () => { w.mx = ux * k - uy * w.strafe * 0.8; w.my = uy * k + ux * w.strafe * 0.8; };
+      step();
+      if (blockedFeet(w.x + w.mx * 6, w.y + w.my * 6)) { w.strafe = -w.strafe; w.strafeT = 1; step(); } // kaya ya da ağaç varsa öbür yana kay
+      if (blockedFeet(w.x + w.mx * 6, w.y + w.my * 6)) { w.mx = ux * (k || 1); w.my = uy * (k || 1); }
     }
+    w.tried = !!(w.mx || w.my);
     if (tgt && see && d < s.range * 0.95 && w.cd <= 0) {
       if ((w.react -= dt) <= 0) { // hedefin gideceği yere biraz önden ve biraz şaşarak
         const lead = d / s.speed * 0.7, nx = tgt.mx * SPEED * lead, ny = tgt.my * SPEED * lead, e = (Math.random() - 0.5) * 18;

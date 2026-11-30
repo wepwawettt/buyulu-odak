@@ -1558,8 +1558,8 @@ const Castle = (() => {
       for (let k = 0; k < 3; k++) { const a = t * 1.5 + k * 2.1 + x; px(ctx, X + Math.round(Math.cos(a) * 2), Y + Math.round(Math.sin(a) * 2), 1, 1, ['#ffffff', '#f0c0ff', '#a0e8ff'][k]); }
     }
   }
-  const lookScope = () => dailyBonus('skyDay', 'sky', 'Teleskop', FORTUNES, { x: scope[0] * T + 8, y: scope[1] * T });
-  const readBook = () => dailyBonus('bookDay', 'book', 'Eski kitap', PAGES, { x: lectern[0] * T + 8, y: lectern[1] * T });
+  const lookScope = () => dailyBonus('skyDay', 'sky', 'Teleskop', FORTUNES, { x: scope[0] * T + 8, y: scope[1] * T }, 'sky');
+  const readBook = () => dailyBonus('bookDay', 'book', 'Eski kitap', PAGES, { x: lectern[0] * T + 8, y: lectern[1] * T }, 'oldbook');
   const tileDist = ([tx, ty]) => Math.hypot(player.x - tx * T - 8, player.y - ty * T - 10);
   const nearTile = (p, r = 26) => tileDist(p) < r;
   // E tuşu: yakındaki teleskop, kitap ya da kilitli kapı → { fn, d } (d: uzaklık, NPC ile kıyaslanır)
@@ -1790,23 +1790,34 @@ const Castle = (() => {
   }
 
   // ---------- Günün görevleri ----------
-  // Her gün 3 görev seçilir; ilerleme odak oturumları, molada yapılan kale etkinlikleri ve görev listesinden gelir.
+  // Her gün 3 görev: biri odak (cat: 'focus'), biri kale (cat: 'castle'), biri serbest. ok() varsa yalnız o koşulda gelir
+  // (ör. teleskop gözlemevi açıksa). Günde bir görev aynı türden başkasıyla değiştirilebilir; üçü de bitince bonus altın.
   // Tamamlanınca görevi veren karakterle konuşup altın ödülü alınır.
   const QUEST_POOL = [
-    { id: 'lib2', giver: 'Madam Quillby', where: 'Kütüphane', reward: 3, ask: 'Kütüphanede 2 odak oturumu tamamla.', need: 2, count: c => c.lib },
-    { id: 'hall1', giver: 'Oliver', where: 'Büyük Salon', reward: 2, ask: "Büyük Salon'daki masalarda 1 oturum çalış.", need: 1, count: c => c.hall },
-    { id: 'sess3', giver: 'Professor Ashdown', where: 'İksir zindanı', reward: 4, ask: 'Bugün 3 odak oturumu tamamla. İksirin gücü sabırdadır.', need: 3, count: () => today().pomos },
-    { id: 'goal', giver: 'Headmaster Thornbury', where: 'Büyük Salon', reward: 3, ask: 'Günlük hedefinin yarısına ulaş.', need: () => Math.ceil(data.settings.goal / 2), count: () => Math.floor(today().sec / 60), unit: ' dk' },
-    { id: 'water', giver: 'Professor Bramble', where: 'Sera', reward: 2, ask: 'Bir molada seraya gel, bir çığlık kökünü sula (yanına gidip E).', need: 1, count: c => c.water },
-    { id: 'task', giver: 'Pip', where: 'Baykuşhane', reward: 2, ask: 'Görev listenden bir işi bitir, haberini ben uçurayım.', need: 1, count: c => c.tasks },
-    { id: 'fount', giver: 'Felix', where: 'Avlu', reward: 1, ask: 'Bir molada avludaki çeşmenin başında dinlen.', need: 1, count: c => c.fountain },
-    { id: 'fish1', giver: 'Bahçıvan Hollis', where: 'Göl', reward: 2, ask: 'Bir molada iskelenin ucunda bir balık yakala.', need: 1, count: c => c.fish || 0 },
-    { id: 'race1', giver: 'Hoca Swift', where: 'Uçuş sahası', reward: 2, ask: 'Bir molada halka yarışını bitir.', need: 1, count: c => c.race || 0 },
-    { id: 'owls', giver: 'Pip', where: 'Baykuşhane', reward: 2, ask: 'Bir molada baykuşhanedeki dört baykuşu besle (tüneklerine gidip E).', need: 1, count: c => c.owls || 0 },
-    { id: 'books', giver: 'Madam Quillby', where: 'Kütüphane', reward: 2, ask: 'Bir molada kalede kaybolan üç kitabımı bulup getir.', need: 1, count: c => c.books || 0 },
-    { id: 'ball', giver: 'Madam Velora', where: 'Kehanet Kulesi', reward: 2, ask: 'Bir molada büyük kristal küreye bak.', need: 1, count: c => c.ball || 0 },
-    { id: 'tasksess', giver: 'Rose', where: 'Kütüphane', reward: 3, ask: 'Seçili bir görevine 2 odak oturumu ayır.', need: 2, count: c => c.taskSess },
+    { id: 'lib2', cat: 'focus', giver: 'Madam Quillby', where: 'Kütüphane', reward: 3, ask: 'Kütüphanede 2 odak oturumu tamamla.', need: 2, count: c => c.lib },
+    { id: 'hall1', cat: 'focus', giver: 'Oliver', where: 'Büyük Salon', reward: 2, ask: "Büyük Salon'daki masalarda 1 oturum çalış.", need: 1, count: c => c.hall },
+    { id: 'sess3', cat: 'focus', giver: 'Professor Ashdown', where: 'İksir zindanı', reward: 4, ask: 'Bugün 3 odak oturumu tamamla. İksirin gücü sabırdadır.', need: 3, count: () => today().pomos },
+    { id: 'goal', cat: 'focus', giver: 'Headmaster Thornbury', where: 'Büyük Salon', reward: 3, ask: 'Günlük hedefinin yarısına ulaş.', need: () => Math.ceil(data.settings.goal / 2), count: () => Math.floor(today().sec / 60), unit: ' dk' },
+    { id: 'task', cat: 'focus', giver: 'Pip', where: 'Baykuşhane', reward: 2, ask: 'Görev listenden bir işi bitir, haberini ben uçurayım.', need: 1, count: c => c.tasks },
+    { id: 'tasksess', cat: 'focus', giver: 'Rose', where: 'Kütüphane', reward: 3, ask: 'Seçili bir görevine 2 odak oturumu ayır.', need: 2, count: c => c.taskSess },
+    { id: 'note', cat: 'focus', giver: 'Rose', where: 'Kütüphane', reward: 1, ask: 'Bir odak oturumundan sonra kısa bir not yaz.', need: 1, count: c => c.note || 0, ok: () => data.settings.notes },
+    { id: 'cycle', cat: 'focus', giver: 'Professor Ashdown', where: 'İksir zindanı', reward: 4, ask: 'Dört oturumluk turu tamamla, uzun molayı hak et.', need: 1, count: c => c.cycle || 0 },
+    { id: 'friend', cat: 'focus', giver: 'Pip', where: 'Baykuşhane', reward: 3, ask: 'Ortak odada bir arkadaşınla 1 odak oturumu tamamla.', need: 1, count: c => c.roomSess || 0, ok: () => (data.friends || []).length > 0 },
+    { id: 'water', cat: 'castle', giver: 'Professor Bramble', where: 'Sera', reward: 2, ask: 'Bir molada seraya gel, bir çığlık kökünü sula (yanına gidip E).', need: 1, count: c => c.water },
+    { id: 'fount', cat: 'castle', giver: 'Felix', where: 'Avlu', reward: 1, ask: 'Bir molada avludaki çeşmenin başında dinlen.', need: 1, count: c => c.fountain },
+    { id: 'fish1', cat: 'castle', giver: 'Bahçıvan Hollis', where: 'Göl', reward: 2, ask: 'Bir molada iskelenin ucunda bir balık yakala.', need: 1, count: c => c.fish || 0 },
+    { id: 'race1', cat: 'castle', giver: 'Hoca Swift', where: 'Uçuş sahası', reward: 2, ask: 'Bir molada halka yarışını bitir.', need: 1, count: c => c.race || 0 },
+    { id: 'owls', cat: 'castle', giver: 'Pip', where: 'Baykuşhane', reward: 2, ask: 'Bir molada baykuşhanedeki dört baykuşu besle (tüneklerine gidip E).', need: 1, count: c => c.owls || 0 },
+    { id: 'books', cat: 'castle', giver: 'Madam Quillby', where: 'Kütüphane', reward: 2, ask: 'Bir molada kalede kaybolan üç kitabımı bulup getir.', need: 1, count: c => c.books || 0 },
+    { id: 'ball', cat: 'castle', giver: 'Madam Velora', where: 'Kehanet Kulesi', reward: 2, ask: 'Bir molada büyük kristal küreye bak.', need: 1, count: c => c.ball || 0 },
+    { id: 'arena1', cat: 'castle', giver: 'Hoca Swift', where: 'Asa Arenası', reward: 2, ask: "Doğu ormanındaki Asa Arenası'nda bir maç bitir.", need: 1, count: c => c.duel || 0 },
+    { id: 'arena2', cat: 'castle', giver: 'Hoca Swift', where: 'Asa Arenası', reward: 3, ask: "Asa Arenası'nda ilk ikiye gir.", need: 1, count: c => c.duelTop || 0 },
+    { id: 'brew', cat: 'castle', giver: 'Professor Ashdown', where: 'İksir zindanı', reward: 2, ask: 'Odandaki kazanda bir iksir demlemeye başla.', need: 1, count: c => c.brew || 0 },
+    { id: 'gather2', cat: 'castle', giver: 'Professor Bramble', where: 'Sera', reward: 2, ask: 'Kalede parıldayan yerlerden 2 iksir malzemesi topla.', need: 2, count: c => c.gather || 0 },
+    { id: 'sky', cat: 'castle', giver: 'Professor Lumen', where: 'Gözlemevi', reward: 2, ask: 'Gözlemevindeki teleskopla yıldızlara bak.', need: 1, count: c => c.sky || 0, ok: () => Levels.observatory() },
+    { id: 'oldbook', cat: 'castle', giver: 'Madam Inkridge', where: 'Gizli Kütüphane', reward: 2, ask: "Gizli Kütüphane'deki eski kitabı oku.", need: 1, count: c => c.oldbook || 0, ok: () => Levels.library() },
   ];
+  const TRIO_BONUS = 3; // günün üç görevi de bitince Müdür Thornbury'den
   const isBreak = () => mode === 'short' || mode === 'long';
   const roomOf = (x, y) => (y < 0 ? 'north' : y >= 21 ? 'grounds' : y <= 8 ? (x <= 9 ? 'lib' : x <= 23 ? 'hall' : x >= 43 ? 'seer' : 'tower') : y <= 11 ? 'corridor' : x <= 8 ? 'dungeon' : x <= 22 ? 'courtyard' : 'greenhouse');
 
@@ -1814,8 +1825,13 @@ const Castle = (() => {
     const key = todayKey();
     if (!data.quests || data.quests.date !== key) {
       const seed = [...key].reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 1000003, 7);
-      const ids = QUEST_POOL.map((q, i) => [q.id, hash(i + 1, seed)]).sort((p, q) => p[1] - q[1]).map(p => p[0]);
-      data.quests = { date: key, ids: ids.slice(0, 3), c: { lib: 0, hall: 0, water: 0, tasks: 0, fountain: 0, taskSess: 0, fish: 0, race: 0 }, claimed: {}, seen: {} };
+      const order = QUEST_POOL.map((q, i) => [q, hash(i + 1, seed)]).filter(([q]) => !q.ok || q.ok()).sort((p, q) => p[1] - q[1]).map(p => p[0]);
+      const ids = [];
+      for (const cat of ['focus', 'castle', null]) { // bir odak, bir kale, bir serbest
+        const q = order.find(q => !ids.includes(q.id) && (!cat || q.cat === cat));
+        if (q) ids.push(q.id);
+      }
+      data.quests = { date: key, ids, c: { lib: 0, hall: 0, water: 0, tasks: 0, fountain: 0, taskSess: 0, fish: 0, race: 0 }, claimed: {}, seen: {} };
       save();
     }
     return data.quests;
@@ -1826,6 +1842,17 @@ const Castle = (() => {
     return [Math.min(q.count(quests().c), need), need];
   }
   const questOf = n => todays().find(q => q.giver === n.name && !quests().claimed[q.id]);
+  // Günde bir kez, bitmemiş bir görevi aynı türden başka bir görevle değiştir
+  function rerollQuest(id) {
+    const Q = quests(), old = QUEST_POOL.find(q => q.id === id);
+    if (Q.rerolled || Q.claimed[id] || isDone(old)) return;
+    const opts = QUEST_POOL.filter(q => q.cat === old.cat && !Q.ids.includes(q.id) && (!q.ok || q.ok()));
+    if (!opts.length) return toast('Bunun yerine verilecek başka görev yok.');
+    const nq = opts[Math.floor(Math.random() * opts.length)];
+    Q.ids[Q.ids.indexOf(id)] = nq.id; Q.rerolled = true;
+    save(); renderQuests();
+    toast(`Yeni görev: ${nq.giver} (${nq.where})`);
+  }
   const isDone = q => { const [cur, need] = progress(q); return cur >= need; };
 
   function bump(key) {
@@ -1848,8 +1875,18 @@ const Castle = (() => {
       li.querySelector('b').textContent = `${q.giver} · ${q.where}`;
       li.querySelector('span').textContent = claimed ? 'Tamamlandı' : done ? 'Bitti! Ödülünü almak için yanına git.' : q.ask;
       li.querySelector('em').textContent = claimed ? '✓' : `${cur}/${need}${q.unit || ''} · ${q.reward} altın`;
+      if (!claimed && !done && !quests().rerolled) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'quest-swap'; b.textContent = '↻'; b.title = 'Bu görevi değiştir (günde bir kez)';
+        b.onclick = () => rerollQuest(q.id);
+        li.appendChild(b);
+      }
       list.appendChild(li);
     }
+    const got = todays().filter(q => quests().claimed[q.id]).length, li = document.createElement('li');
+    li.className = 'quest-trio' + (quests().trio ? ' claimed' : '');
+    li.textContent = quests().trio ? `Günün üçlüsü tamam: +${TRIO_BONUS} altın bonus alındı ✓` : `Üçünü de bitirirsen Müdür Thornbury'den +${TRIO_BONUS} altın bonus (${got}/3)`;
+    list.appendChild(li);
   }
 
   // ---------- Konuşma ve baykuş postası ----------
@@ -1933,6 +1970,8 @@ const Castle = (() => {
       if (why === 'quit') return say('Asa Arenası', `Maçtan çıktın.${kept}`, player, 4);
       data.duelStats ||= { played: 0, wins: 0 };
       data.duelStats.played++;
+      bump('duel');
+      if (place <= 2) bump('duelTop');
       let bonus = '';
       if (!ARENA_BETA) bonus = spendTicket(place === 1 ? 'duelDay' : 'duelTry', place === 1 ? 2 : 0, 'günün ilk galibiyeti');
       else if (place === 1 && data.duelDay !== todayKey()) { data.duelDay = todayKey(); data.coins += 2; bonus = ' +2 altın (günün ilk galibiyeti)'; }
@@ -2188,10 +2227,12 @@ const Castle = (() => {
       data.wisdom = false;
       data.coins += q.reward * mult;
       data.questsDone = (data.questsDone || 0) + 1; // başarımlar için
+      const trio = !quests().trio && todays().every(t => quests().claimed[t.id]);
+      if (trio) { quests().trio = true; data.coins += TRIO_BONUS; }
       save(); render(); renderQuests();
       const c = document.querySelector('.coins');
       c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
-      say(n.name, `Harika iş! Ödülün: +${q.reward * mult} altın.${mult > 1 ? ' (Bilgelik iksiri!)' : ''}`, n);
+      say(n.name, `Harika iş! Ödülün: +${q.reward * mult} altın.${mult > 1 ? ' (Bilgelik iksiri!)' : ''}${trio ? ` Günün üç görevi de bitti: Müdür Thornbury'den +${TRIO_BONUS} altın bonus!` : ''}`, n, trio ? 6 : 4);
       if (!player.seated) faceTo(player, n);
       return;
     }
@@ -2269,7 +2310,7 @@ const Castle = (() => {
     }
     gatherDay().done[g.id] = true;
     data.pantry[g.kind]++;
-    save();
+    bump('gather');
     say('Malzeme', `+1 ${INGREDIENTS[g.kind]} (sende ${data.pantry[g.kind]})`, at);
     toast(`+1 ${INGREDIENTS[g.kind]}: odandaki kazanda kullanabilirsin`);
     Odam.renderBrew();
@@ -2943,6 +2984,8 @@ const Castle = (() => {
       const room = player.seated ? roomOf(...tileOf(player)) : 'lib';
       if (room === 'lib' || room === 'hall') bump(room);
       if (withTask) bump('taskSess');
+      if (data.cycle % 4 === 0) bump('cycle'); // uzun molaya ulaşıldı
+      if (Room.live()) bump('roomSess');
       renderQuests();
     },
     onTaskDone(text) {
@@ -2950,5 +2993,6 @@ const Castle = (() => {
       sendMail(`"${text}" görevini tamamladın! Haberini kaleye uçurdum.`);
     },
     refresh: renderQuests,
+    quest: bump, // başka dosyalardan görev sayacı (ör. iksir, seans notu)
   };
 })();
