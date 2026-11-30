@@ -135,6 +135,8 @@ const Castle = (() => {
   fill(13, 26, 19, 28, '~');
   put([[13, 26], [15, 26], [18, 26], [14, 28], [17, 28], [19, 27], [13, 28]], 'N');
   put([[16, 27]], '&');
+  //   '4' oyuncunun kendi balkabağı parseli (kapının hemen sağında; bitki dinamik çizilir)
+  put([[17, 26]], '4');
   // Kulübe
   fill(21, 25, 22, 26, 'C');
   put([[21, 28], [22, 28]], 'f');
@@ -159,7 +161,7 @@ const Castle = (() => {
   put([[45, 23]], '9'); put([[44, 23], [46, 23]], 'l'); put([[43, 23], [47, 23]], 'e');
   put([[43, 26], [47, 26]], '^'); put([[44, 26], [46, 25], [45, 27]], 'f');
 
-  const SOLID = new Set(['9', '@', '[', '5', '6', '7', '!', '?', '|', '(', '$', '=', '&', '+', '*', '^', 'E', 'R', 'b', 'M', 'N', 'C', 'Z', '#', 'W', 'P', 'i', 'V', 'G', 'S', 'B', 'd', 'T', 'H', 'h', 'w', 'F', 't', 'o', 'c', 'J', 'L', 'm', 'K', 'Y', 'A', 'n', 'x', 'z', 'e', 'l', 'X', 'O']);
+  const SOLID = new Set(['4', '9', '@', '[', '5', '6', '7', '!', '?', '|', '(', '$', '=', '&', '+', '*', '^', 'E', 'R', 'b', 'M', 'N', 'C', 'Z', '#', 'W', 'P', 'i', 'V', 'G', 'S', 'B', 'd', 'T', 'H', 'h', 'w', 'F', 't', 'o', 'c', 'J', 'L', 'm', 'K', 'Y', 'A', 'n', 'x', 'z', 'e', 'l', 'X', 'O']);
   const LOCKS = { Q: { name: 'Gözlemevi', open: () => Levels.observatory(), lv: () => Levels.OBSERVATORY },
     U: { name: 'Gizli Kütüphane', open: () => Levels.library(), lv: () => Levels.LIBRARY } };
   const isWall = ch => ch === '#' || ch === 'W' || ch === 'P' || ch === 'i' || ch === 'V';
@@ -726,6 +728,12 @@ const Castle = (() => {
           px(c, X + 6, Y + 7, 1, 7, '#b85a1a'); px(c, X + 9, Y + 7, 1, 7, '#b85a1a'); px(c, X + 4, Y + 8, 1, 2, '#f5a547');
           px(c, X + 7, Y + 5, 2, 2, '#4a7a3a'); px(c, X + 9, Y + 4, 3, 2, '#5aaa4a');
           break;
+        case '4': // oyuncunun parseli: sürülmüş toprakta kabarık tümsek ve isim kazığı (kurdele ve bitki dinamik)
+          px(c, X, Y, T, T, '#8a6444');
+          for (let k = 0; k < 4; k++) { px(c, X, Y + 2 + k * 4, T, 1, '#6e4e34'); px(c, X, Y + 3 + k * 4, T, 1, '#9a7454'); }
+          px(c, X + 1, Y + 9, 12, 6, '#4e3424'); px(c, X + 2, Y + 9, 10, 5, '#6a4a32'); px(c, X + 2, Y + 9, 10, 1, '#8a6444');
+          px(c, X + 13, Y + 1, 2, 13, '#4a3424'); px(c, X + 13, Y + 1, 1, 13, '#8a6a4a'); // kazık
+          break;
         case '9': { // Asa Arenası kemeri: yosunlu iki taş sütun, kemer taşı ve rünler; içi drawGrounds'ta girdap
           grass(c, X, Y, x, y);
           const L = '#3a3444', S1 = '#a49cab', S2 = '#857d8e', S3 = '#615a6b';
@@ -1001,7 +1009,7 @@ const Castle = (() => {
     for (const ch of 'cJ') PROP_FLOOR[ch] = (c2, X, Y, x, y) => (y < 0 ? baseFloor(c2, X, Y, x, y) : floorStone(c2, X, Y, x, y, '#5e566a', '#544c60', '#6a7a62'));
     for (const ch of 'Hh') PROP_FLOOR[ch] = floorWood;
     for (const ch of 'Rzel=+C@[9') PROP_FLOOR[ch] = grass;
-    for (const ch of 'N&') PROP_FLOOR[ch] = soil;
+    for (const ch of 'N&4') PROP_FLOOR[ch] = soil;
     for (const ch of '()') PROP_FLOOR[ch] = (c2, X, Y) => px(c2, X, Y, T, T, '#5a3a62');
     for (const ch of 'Lm') PROP_FLOOR[ch] = (c2, X, Y) => px(c2, X, Y, T, T, '#c4a080');
     const BW = MW * T, BH = (MH + NORTH) * T, before = c.getImageData(0, 0, BW, BH).data;
@@ -1328,7 +1336,7 @@ const Castle = (() => {
       focus: 'Şşş… bilgi sessizlikte büyür.' },
     { name: 'Bahçıvan Hollis', look: { house: 'kehribar', hair: 'kahve', skin: 2 }, beard: true,
       extra: { H: '#6a5a3a', h: '#8a7a4a', O: '#4a3e2a', C: '#7a9a4a', c: '#5a7a3a', R: '#8a6a4a' }, area: [12, 23, 20, 24], start: [18, 23],
-      lines: ['Bu balkabakları Cadılar Gecesi\'ne yetişecek!', 'Gölün kıyısında yürümek kafayı dinlendirir.', 'Toprağa sabır ekersen başarı biçersin.', 'Ormana fazla yaklaşma; oradaki gözler hep uyanık.'],
+      lines: ['Kapının hemen sağındaki parsel senin! Tohum ek; sen odaklandıkça o da büyür.', 'Bu balkabakları Cadılar Gecesi\'ne yetişecek!', 'Gölün kıyısında yürümek kafayı dinlendirir.', 'Toprağa sabır ekersen başarı biçersin.', 'Ormana fazla yaklaşma; oradaki gözler hep uyanık.'],
       focus: 'Ben tarlaya bakarım, sen derslerine.' },
     { name: 'Hoca Swift', look: { house: 'safir', hair: 'sari', skin: 1 }, hat: 'hat',
       extra: { H: '#c8c8d0', h: '#e0e0e8', O: '#5a6a8a' }, area: [26, 25, 39, 29], start: [32, 27],
@@ -1566,6 +1574,7 @@ const Castle = (() => {
   function specialNear() {
     if (scope && nearTile(scope)) return { fn: lookScope, d: tileDist(scope) };
     if (nearTile(DOCK, 16)) return { fn: startFishing, d: tileDist(DOCK) };
+    if (nearTile(PLOT, 24)) return { fn: tendPlot, d: 0 };
     if (nearTile(PORTAL, 22)) return { fn: enterArena, d: 0 };
     // Bekleyen etkinlik varsa yakındaki NPC'den önce gelir (d: 0)
     if (nearTile(bigBall, 24)) return { fn: gazeBall, d: data.ballDay === todayKey() ? tileDist(bigBall) : 0 };
@@ -1577,7 +1586,7 @@ const Castle = (() => {
     if (ci >= 0) return { fn: () => readTrophies(ci), d: tileDist(cabTiles[ci]) };
     const mg = magicNear();
     if (mg) return { fn: () => readMagic(mg), d: tileDist(mg) };
-    if (signNear()) return { fn: () => say('Tabela', '← Göl ve iskele (balık) · ↓ Balkabağı tarlası ve kulübe · Uçuş sahası (halka yarışı) · yolun sonunda, ormandaki açıklıkta Asa Arenası →', { x: 18 * T + 8, y: 22 * T }, 5), d: tileDist([18, 22]) };
+    if (signNear()) return { fn: () => say('Tabela', '← Göl ve iskele (balık) · ↓ Balkabağı tarlası (kendi parselin!) ve kulübe · Uçuş sahası (halka yarışı) · yolun sonunda, ormandaki açıklıkta Asa Arenası →', { x: 18 * T + 8, y: 22 * T }, 5), d: tileDist([18, 22]) };
     for (const [x, y] of GLASSES) if (nearTile([x, y], 24)) return { fn: readGlasses, d: tileDist([x, y]) };
     const rm = roamerNear();
     if (rm) return { fn: () => say(rm.name, `${rm.name} ${ROAM_LINES[Math.floor(Math.random() * ROAM_LINES.length)]}`, rm, 3), d: Math.hypot(rm.x - player.x, rm.y - player.y) };
@@ -1810,6 +1819,7 @@ const Castle = (() => {
     { id: 'owls', cat: 'castle', giver: 'Pip', where: 'Baykuşhane', reward: 2, ask: 'Bir molada baykuşhanedeki dört baykuşu besle (tüneklerine gidip E).', need: 1, count: c => c.owls || 0 },
     { id: 'books', cat: 'castle', giver: 'Madam Quillby', where: 'Kütüphane', reward: 2, ask: 'Bir molada kalede kaybolan üç kitabımı bulup getir.', need: 1, count: c => c.books || 0 },
     { id: 'ball', cat: 'castle', giver: 'Madam Velora', where: 'Kehanet Kulesi', reward: 2, ask: 'Bir molada büyük kristal küreye bak.', need: 1, count: c => c.ball || 0 },
+    { id: 'pumpkin', cat: 'castle', giver: 'Bahçıvan Hollis', where: 'Balkabağı tarlası', reward: 2, ask: 'Tarladaki parseline git: tohum ek, balkabağını sula ya da hasat et.', need: 1, count: c => c.pumpkin || 0 },
     { id: 'arena1', cat: 'castle', giver: 'Hoca Swift', where: 'Asa Arenası', reward: 2, ask: "Doğu ormanındaki Asa Arenası'nda bir maç bitir.", need: 1, count: c => c.duel || 0 },
     { id: 'arena2', cat: 'castle', giver: 'Hoca Swift', where: 'Asa Arenası', reward: 3, ask: "Asa Arenası'nda ilk ikiye gir.", need: 1, count: c => c.duelTop || 0 },
     { id: 'brew', cat: 'castle', giver: 'Professor Ashdown', where: 'İksir zindanı', reward: 2, ask: 'Odandaki kazanda bir iksir demlemeye başla.', need: 1, count: c => c.brew || 0 },
@@ -1943,6 +1953,7 @@ const Castle = (() => {
     { id: 'altin', name: 'Altın Sazan', w: 8, col: '#f0c040', rare: 'Nadir' }, { id: 'murekkep', name: 'Mürekkep Yavrusu', w: 3, col: '#7a5aa0', rare: 'Çok nadir' },
   ];
   const DOCK = [7, 27];
+  const PLOT = tilesOf('4')[0];
   const PORTAL = tilesOf('9')[0];
   let fishing = null; // { phase: 'wait' | 'bite', until }
   function startFishing() {
@@ -1952,6 +1963,85 @@ const Castle = (() => {
     player.dir = 'down'; player.path = [];
     say('İskele', 'Oltayı attın… Mantar suya batınca hemen E!', player, 2.5);
   }
+  // ---------- Balkabağı parseli ----------
+  // Ektiğin balkabağı toplam odak sürenle büyür (yaklaşık 100 dk). Molada günde bir kez sulamak +10 dk büyütür.
+  // Türü ekerken belirlenir ama ancak olgunlaşınca görünür. data.pumpkin = { at, bonus, kind, waterDay, told }
+  const PUMPKIN_GROW = 100 * 60;
+  const PUMPKINS = {
+    normal: { name: 'balkabağı', coins: 4, col: ['#e07a2a', '#b85a1a', '#f5a547'] },
+    big: { name: 'koca balkabağı', coins: 6, col: ['#e07a2a', '#b85a1a', '#f5a547'] },
+    gold: { name: 'altın balkabağı', coins: 8, col: ['#e8b830', '#b8862a', '#fff0a0'] },
+    moon: { name: 'Ay balkabağı', coins: 12, col: ['#b8c8f0', '#7a88c0', '#ffffff'] },
+  };
+  const totalFocus = () => Object.values(data.days || {}).reduce((a, d) => a + (d.sec || 0), 0);
+  const pumpkinGrowth = () => (data.pumpkin ? Math.min(1, (totalFocus() - data.pumpkin.at + (data.pumpkin.bonus || 0)) / PUMPKIN_GROW) : 0);
+  const pumpkinStage = g => (g >= 1 ? 4 : g >= 0.7 ? 3 : g >= 0.4 ? 2 : g >= 0.15 ? 1 : 0);
+  let splashUntil = 0;
+  function tendPlot() {
+    const at0 = { x: PLOT[0] * T + 8, y: PLOT[1] * T };
+    if (focusing()) return say('Tarlan', 'Balkabağın senin odaklanmanla büyüyor; şimdi derse dön!', at0, 4);
+    const h = (data.harvests ||= { normal: 0, big: 0, gold: 0, moon: 0 });
+    if (!data.pumpkin) {
+      const r = Math.random();
+      data.pumpkin = { at: totalFocus(), bonus: 0, kind: r < 0.03 ? 'moon' : r < 0.12 ? 'gold' : r < 0.4 ? 'big' : 'normal', waterDay: '', told: false };
+      say('Tarlan', 'Bir balkabağı tohumu ektin! Odaklandıkça büyüyecek (yaklaşık 100 dk odak). Molada gelip sularsan daha hızlı büyür.', at0, 6);
+      return bump('pumpkin');
+    }
+    const g = pumpkinGrowth();
+    if (g >= 1) {
+      const P = PUMPKINS[data.pumpkin.kind] || PUMPKINS.normal;
+      h[data.pumpkin.kind] = (h[data.pumpkin.kind] || 0) + 1;
+      data.coins += P.coins; data.pumpkin = null;
+      const c = document.querySelector('.coins');
+      c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+      say('Hasat', `Bir ${P.name} topladın: +${P.coins} altın! Hasat defteri: ${h.normal} balkabağı, ${h.big} koca, ${h.gold} altın, ${h.moon} Ay balkabağı. Yeni tohum için yine E.`, at0, 7);
+      render();
+      return bump('pumpkin');
+    }
+    const left = Math.ceil((1 - g) * PUMPKIN_GROW / 60);
+    if (data.pumpkin.waterDay !== todayKey()) {
+      data.pumpkin.waterDay = todayKey(); data.pumpkin.bonus = (data.pumpkin.bonus || 0) + 600; splashUntil = t + 1.2;
+      say('Tarlan', `Balkabağını suladın! +10 dk büyüme. Olgunlaşmasına ${Math.max(0, left - 10)} dk odak kaldı.`, at0, 5);
+      return bump('pumpkin');
+    }
+    say('Tarlan', `Balkabağın %${Math.round(g * 100)} büyüdü; ${left} dk odak daha. Yarın yine sulayabilirsin.`, at0, 5);
+  }
+  function drawPlot() {
+    const X = Math.round(PLOT[0] * T - cam.x), Y = Math.round(PLOT[1] * T - cam.y);
+    if (X < -T || X > VW + T || Y < -2 * T || Y > VH + T) return;
+    const hs = Scene.HOUSES[data.look.house] || Scene.HOUSES.kizil;
+    px(ctx, X + 15, Y + 2, 3, 2, hs.a); px(ctx, X + 15, Y + 4, 2, 1, hs.b); // kazıkta bina renginde kurdele
+    if (!data.pumpkin) { if (Math.sin(t * 3) > 0.6) px(ctx, X + 7, Y + 5, 1, 1, '#fff0a0'); return; } // boş: ışıltı
+    const st = pumpkinStage(pumpkinGrowth()), P = PUMPKINS[data.pumpkin.kind] || PUMPKINS.normal;
+    const G = '#4a7a3a', G2 = '#6aaa4a', G3 = '#8ac85a';
+    if (st === 0) { px(ctx, X + 5, Y + 9, 1, 1, '#e8d8a0'); px(ctx, X + 9, Y + 10, 1, 1, '#e8d8a0'); px(ctx, X + 7, Y + 8, 2, 1, '#3a2a1e'); }
+    if (st >= 1) { px(ctx, X + 7, Y + 6, 1, 4, G); px(ctx, X + 5, Y + 5, 2, 2, G2); px(ctx, X + 8, Y + 4, 2, 2, G3); } // filiz
+    if (st >= 2) { // sarmaşık ve yapraklar
+      px(ctx, X + 2, Y + 10, 11, 1, G); px(ctx, X + 1, Y + 8, 3, 2, G2); px(ctx, X + 11, Y + 7, 3, 3, G2); px(ctx, X + 12, Y + 7, 1, 1, G3);
+      px(ctx, X + 3, Y + 11, 1, 2, G); px(ctx, X + 10, Y + 11, 2, 1, G);
+    }
+    if (st === 2) { px(ctx, X + 6, Y + 9, 4, 3, '#8ab04a'); px(ctx, X + 7, Y + 9, 1, 3, '#6a9040'); }
+    if (st === 3) { px(ctx, X + 4, Y + 7, 8, 6, '#3a2a1e'); px(ctx, X + 5, Y + 8, 6, 4, '#d8a040'); px(ctx, X + 7, Y + 8, 1, 4, '#b07a30'); px(ctx, X + 5, Y + 8, 1, 1, '#a8c060'); }
+    if (st === 4) { // olgun: türüne göre renk; altın ve Ay balkabağı parlar
+      const big = data.pumpkin.kind !== 'normal', w = big ? 12 : 10, x0 = X + 8 - w / 2, y0 = Y + (big ? 4 : 5);
+      px(ctx, x0 - 1, y0, w + 2, 10, '#3a2a1e'); px(ctx, x0, y0 + 1, w, 8, P.col[0]); px(ctx, x0 + 1, y0, w - 2, 1, P.col[0]);
+      for (let k = 2; k < w - 1; k += 3) px(ctx, x0 + k, y0 + 1, 1, 8, P.col[1]); // dilimler
+      px(ctx, x0 + 1, y0 + 2, 1, 3, P.col[2]);
+      px(ctx, X + 7, y0 - 2, 2, 3, '#4a7a3a'); px(ctx, X + 9, y0 - 3, 3, 2, G2); // sap ve yaprak
+      if (data.pumpkin.kind === 'gold' || data.pumpkin.kind === 'moon') {
+        const cx = x0 + w / 2, cy = y0 + 5, col = data.pumpkin.kind === 'moon' ? '200,216,255' : '255,240,160';
+        const gr = ctx.createRadialGradient(cx, cy, 2, cx, cy, 13);
+        gr.addColorStop(0, `rgba(${col},${0.35 + 0.15 * Math.sin(t * 3)})`); gr.addColorStop(1, `rgba(${col},0)`);
+        ctx.fillStyle = gr; ctx.fillRect(cx - 13, cy - 13, 26, 26);
+      }
+      if (Math.sin(t * 4) > 0.7) px(ctx, x0 + w - 2, y0 + 1, 1, 1, '#ffffff'); // olgun ışıltısı
+    }
+    if (t < splashUntil) for (let k = 0; k < 6; k++) { // sulama damlaları
+      const f = (t * 3 + k / 6) % 1;
+      px(ctx, X + 2 + k * 2, Y + 2 + f * 10, 1, 2, '#9ad0ff');
+    }
+  }
+
   // Asa Arenası (arena.js): kale tuvalini devralır; bitince sonucu buraya bildirir.
   // Beta süresince mola hakkı istemez ve harcamaz (odak sırasında yine kapalı); false yapınca diğer etkinlikler gibi hakla oynanır.
   const ARENA_BETA = true;
@@ -2691,7 +2781,7 @@ const Castle = (() => {
     drawDynamic();
     updatePet();
     const petActor = { kind: 'pet', x: petFollow.x, y: petFollow.y - 0.5 }; // aynı hizadaysa oyuncunun arkasında
-    drawLake(); drawGrounds(); drawRooms(); drawPetals(); drawMagicGarden(); drawGlasses(); drawRings(); drawBalls(); drawOwlHearts(); drawHunt(); drawTrophies();
+    drawLake(); drawGrounds(); drawPlot(); drawRooms(); drawPetals(); drawMagicGarden(); drawGlasses(); drawRings(); drawBalls(); drawOwlHearts(); drawHunt(); drawTrophies();
     const actors = [...NPCS.filter(n => !FREE_FLYERS.has(n.kind)), player, petActor, ...othersMap.values(), ...roamers].sort((a, b) => a.y - b.y);
     for (const a of actors) drawActor(a);
     if (player.seated && Math.sin(t * 5) > 0.3) px(ctx, Math.round(player.x - cam.x + 5), Math.round(player.y - cam.y - 2), 1, 1, '#ffe9a0');
@@ -2985,6 +3075,7 @@ const Castle = (() => {
       if (room === 'lib' || room === 'hall') bump(room);
       if (withTask) bump('taskSess');
       if (data.cycle % 4 === 0) bump('cycle'); // uzun molaya ulaşıldı
+      if (data.pumpkin && !data.pumpkin.told && pumpkinGrowth() >= 1) { data.pumpkin.told = true; save(); setTimeout(() => sendMail('Balkabağın olgunlaştı! Bahçedeki tarlana gidip hasat et.'), 4000); }
       if (Room.live()) bump('roomSess');
       renderQuests();
     },
