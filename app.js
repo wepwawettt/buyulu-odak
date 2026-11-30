@@ -24,6 +24,7 @@ const DEFAULTS = {
   potionsMade: 0,    // içilen iksir sayısı
   view: 'room', // 'room' (odam) | 'castle' (kale haritası)
   theme: 'tas', themes: ['tas'], // oda teması (duvar ve zemin) ve sahip olunanlar
+  window: 'kale', windows: ['kale'], // pencere manzarası ve sahip olunanlar
 };
 
 const OUTFIT_SHOP = [
@@ -82,6 +83,15 @@ const THEME_SHOP = [
   { id: 'buz',      name: 'Buz Sarayı',      price: 0, fest: true, desc: 'Kış Şenliği ödülü: buz mavisi, karlı duvarlar.' },
 ];
 
+// Pencere manzaraları: penceredeki görünümü değiştirir; renkler günün saatine göre
+const VIEW_SHOP = [
+  { id: 'kale',  name: 'Kale Kuleleri', price: 0,  desc: 'Uzakta okulun kuleleri, gece pencerelerinde ışık.' },
+  { id: 'gol',   name: 'Kara Göl',      price: 20, desc: 'Ay ve güneş suya yansır, kıyıda sazlar.' },
+  { id: 'orman', name: 'Karanlık Orman', price: 25, desc: 'Sıra sıra çam ağaçları.' },
+  { id: 'dag',   name: 'Karlı Dağlar',  price: 30, desc: 'Zirvelerde hiç erimeyen kar.' },
+  { id: 'deniz', name: 'Deniz Feneri',  price: 35, desc: 'Ufukta deniz; akşamları fener yanıp söner.' },
+];
+
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(STORE)) || {};
@@ -107,6 +117,7 @@ const save = () => {
 };
 
 const todayKey = () => new Date().toLocaleDateString('sv'); // YYYY-AA-GG
+const totalFocusSec = () => Object.values(data.days).reduce((a, d) => a + (d.sec || 0), 0);
 function today() {
   return (data.days[todayKey()] ||= { sec: 0, pomos: 0 });
 }
@@ -387,6 +398,7 @@ function render() {
   Odam.sync();
 
   Scene.setState(mode === 'focus' ? (running ? 'focus' : 'idle') : 'break');
+  Scene.setBooks(Math.floor(totalFocusSec() / 7200)); // kitaplık: her 2 saat odak bir kitap
   Scene.setPet(Pet.info());
 }
 
@@ -733,6 +745,21 @@ function buildShop() {
     shopRow(list, icons['theme:' + th.id] ||= Scene.themeIcon(th.id), th, on, b);
   }
 
+  list.insertAdjacentHTML('beforeend', '<h3>Pencere manzaraları</h3>');
+  for (const v of VIEW_SHOP) {
+    const on = data.window === v.id, mine = data.windows.includes(v.id);
+    let b;
+    if (!mine) b = priceButton(v, () => buyView(v));
+    else {
+      b = document.createElement('button');
+      b.className = 'btn';
+      b.textContent = on ? 'Kullanılıyor' : 'Kullan';
+      b.disabled = on;
+      b.onclick = () => useView(v.id);
+    }
+    shopRow(list, icons['view:' + v.id] ||= Scene.viewIcon(v.id), v, on, b);
+  }
+
   list.insertAdjacentHTML('beforeend', '<h3>Oda ve aksesuarlar</h3>');
   for (const it of SHOP) {
     const on = data.equipped.includes(it.id);
@@ -766,6 +793,22 @@ function buyTheme(th) {
   toast(`${th.name} senin oldu!`);
   useTheme(th.id);
   render();
+}
+
+function buyView(v) {
+  if (data.coins < v.price || data.windows.includes(v.id)) return;
+  data.coins -= v.price;
+  data.windows.push(v.id);
+  toast(`${v.name} manzarası senin oldu!`);
+  useView(v.id);
+  render();
+}
+
+function useView(id) {
+  data.window = id;
+  Scene.setView(id);
+  save();
+  buildShop();
 }
 
 function useTheme(id) {
@@ -934,6 +977,7 @@ document.querySelectorAll('.views button').forEach(b => (b.onclick = () => setVi
 Scene.init($('scene'), data.look);
 Scene.setItems(data.equipped);
 Scene.setTheme(data.theme);
+Scene.setView(data.window);
 Castle.init($('map'));
 setView(data.view === 'castle' ? 'castle' : 'room');
 applyHouseColors();

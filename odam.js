@@ -443,11 +443,18 @@ const Odam = (() => {
     { area: [54, 10, 64, 26], label: 'Mum · şömine sesi', act: () => toggleAmbient('fire') },
     { area: [94, 2, 104, 20], label: 'Mum · şömine sesi', act: () => toggleAmbient('fire') },
     { area: [136, 4, 146, 22], label: 'Mum · şömine sesi', act: () => toggleAmbient('fire') },
-    { area: [114, 26, 152, 92], label: 'Kitaplık · haftalık istatistik', act: () => jump(document.querySelector('.stats')) },
+    { area: [114, 26, 152, 92], label: 'Kitaplık · kitapların ve istatistik', act: shelfInfo },
     { area: [44, 44, 96, 80], label: 'Sen · karakter ve kıyafet', act: () => togglePanel(charDlg, buildCharOptions) },
     { area: [4, 100, 27, 119], label: 'Evcil hayvanın', act: () => Pet.click() },
     { area: [32, 82, 128, 100], label: 'Masa · görevlerin', act: () => { jump(document.querySelector('.tasks')); setTimeout(() => $('taskInput').focus(), 400); } },
   ];
+  // Kitaplık: her 2 saat odak bir kitap (her 10. altın sırtlı, her 25. ışıldar)
+  function shelfInfo() {
+    const sec = Object.values(data.days).reduce((a, d) => a + (d.sec || 0), 0), n = Math.floor(sec / 7200);
+    const next = Math.ceil((7200 - (sec % 7200)) / 60), gold = Math.floor(n / 10), glow = Math.floor(n / 25);
+    toast(`Kitaplığında ${n} kitap var (${Math.floor(sec / 3600)} saat odak${gold ? `, ${gold} altın sırtlı${glow ? `, ${glow} ışıldayan` : ''}` : ''}). Sonraki kitaba ${next} dk.`);
+    jump(document.querySelector('.stats'));
+  }
   function jump(el) {
     if (!el) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });

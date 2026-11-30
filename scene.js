@@ -106,6 +106,8 @@ const Scene = (() => {
     day: { sky: ['#4a8ad0', '#6aa8e0', '#9ccaf0'], hill: '#3a4a68' },
   };
   let skyKey = '';
+  let view = 'kale';   // pencere manzarası (dükkandan): kale | gol | orman | dag | deniz
+  let books = 0, bookGlows = []; // kitaplıktaki kitap sayısı (her 2 saat odak = 1 kitap) ve ışıldayan kitapların yeri
 
   // Oda temaları (dükkandan alınır): duvar deseni ve renkleri, zemin. b: üç tuğla/tahta tonu, hl: üst kenar
   const THEMES = {
@@ -315,13 +317,46 @@ const Scene = (() => {
       px(c, 15, 30, 9, 2, '#eef6ff'); px(c, 17, 28, 5, 2, '#eef6ff');
       px(c, 31, 46, 10, 2, '#eef6ff'); px(c, 33, 44, 5, 2, '#eef6ff');
     } else disc(38, 50, 5, '#ffb468'); // Batan/doğan güneş
-    // Uzak kale silüeti
-    for (let x = wx; x < wx + ww; x++) {
-      const hgt = 4 + Math.floor(hash(x, 3) * 3) + ((x > 20 && x < 24) ? 8 : 0) + ((x > 32 && x < 35) ? 6 : 0);
-      for (let y = wy + wh - hgt; y < wy + wh; y++) if (inArch(x, y, wx, wy, ww, wh)) px(c, x, y, 1, 1, S.hill);
+    // Manzara (dükkandan alınır): uzak kale, göl, orman, karlı dağlar ya da deniz feneri; renkler günün saatine göre
+    const bot = wy + wh, sh = { night: 0, dusk: 1, day: 2 }[phase];
+    const P = (x, y, col) => { if (inArch(x, y, wx, wy, ww, wh)) px(c, x, y, 1, 1, col); };
+    if (view === 'gol') {
+      const water = ['#1a2550', '#4a2a4a', '#3a6aa8'][sh], glint = ['#3a4a8a', '#e09a6a', '#9ccaf0'][sh], wl = bot - 13;
+      for (let x = wx; x < wx + ww; x++) { // karşı kıyının tepeleri
+        const hgt = 2 + Math.floor(hash(x, 8) * 2) + (x > 13 && x < 23 ? 3 : 0);
+        for (let y = wl - hgt; y < wl; y++) P(x, y, S.hill);
+      }
+      for (let y = wl; y < bot; y++) for (let x = wx; x < wx + ww; x++) P(x, y, water);
+      for (let k = 0; k < 8; k++) { const x0 = wx + 1 + Math.floor(hash(k, 4) * 28), y = wl + 2 + Math.floor(hash(k, 6) * 10); for (let x = x0; x < x0 + 3; x++) P(x, y, glint); }
+      const rx = phase === 'night' ? 36 : phase === 'day' ? 37 : 38, rc = phase === 'night' ? '#f4ecc8' : '#ffd890';
+      for (let y = wl + 1; y < bot; y += 2) { P(rx - 1, y, rc); P(rx + 1, y + 1, rc); } // ayın ya da güneşin sudaki yansıması
+      for (const sx of [wx + 1, wx + 3, wx + 4]) for (let y = bot - 5 - (sx % 3); y < bot; y++) P(sx, y, '#141a24'); // sazlar
+    } else if (view === 'orman') {
+      const far = ['#141a34', '#3a2438', '#4a6a5a'][sh], near = ['#0a1018', '#1a1020', '#2a4a3a'][sh];
+      const tree = (tx, top, col) => { for (let y = top; y < bot; y++) { const half = Math.min(4, Math.floor((y - top) / 2)); for (let x = tx - half; x <= tx + half; x++) P(x, y, col); } };
+      for (let k = 0; k < 7; k++) tree(wx + 2 + k * 5, bot - 16 - Math.floor(hash(k, 3) * 6), far);
+      for (let k = 0; k < 5; k++) tree(wx + 4 + k * 7 + Math.floor(hash(k, 5) * 2), bot - 10 - Math.floor(hash(k, 7) * 5), near);
+    } else if (view === 'dag') {
+      const rock = ['#2a3058', '#5a3a5a', '#6a7a9a'][sh], rockD = ['#1e2242', '#422a44', '#4e5a78'][sh], snow = ['#b8c4e8', '#f0d0c8', '#ffffff'][sh];
+      const peak = (cx, top) => { for (let y = top; y < bot; y++) for (let x = cx - (y - top); x <= cx + (y - top); x++) P(x, y, y - top < 4 ? snow : x > cx ? rockD : rock); };
+      peak(wx + 26, wy + 26); peak(wx + 8, wy + 30); peak(wx + 18, wy + 22);
+      for (let x = wx; x < wx + ww; x++) for (let y = bot - 3 - Math.floor(hash(x, 2) * 2); y < bot; y++) P(x, y, S.hill); // etekler
+    } else if (view === 'deniz') {
+      const sea = ['#141c44', '#3a2448', '#2e5a98'][sh], glint = ['#3a4a8a', '#e09a6a', '#9ccaf0'][sh], hz = wy + 36;
+      for (let y = hz; y < bot; y++) for (let x = wx; x < wx + ww; x++) P(x, y, sea);
+      for (let k = 0; k < 9; k++) { const x0 = wx + 1 + Math.floor(hash(k, 14) * 28), y = hz + 2 + Math.floor(hash(k, 16) * 11); for (let x = x0; x < x0 + 3; x++) P(x, y, glint); }
+      for (let y = bot - 6; y < bot; y++) for (let x = wx + 22 - (y - bot + 6); x < wx + ww; x++) P(x, y, S.hill); // kayalık
+      const lx = wx + 27; // kırmızı-beyaz deniz feneri (ışığı dinamik yanıp söner)
+      for (let y = hz - 8; y < bot - 5; y++) { P(lx, y, (y >> 1) % 2 ? '#e8e0d8' : '#c04a4a'); P(lx + 1, y, (y >> 1) % 2 ? '#c8c0b8' : '#9a3a3a'); }
+      P(lx, hz - 10, '#3a3444'); P(lx + 1, hz - 10, '#3a3444'); P(lx, hz - 9, '#ffe08a'); P(lx + 1, hz - 9, '#ffe08a');
+    } else { // uzak kale silüeti
+      for (let x = wx; x < wx + ww; x++) {
+        const hgt = 4 + Math.floor(hash(x, 3) * 3) + ((x > 20 && x < 24) ? 8 : 0) + ((x > 32 && x < 35) ? 6 : 0);
+        for (let y = wy + wh - hgt; y < wy + wh; y++) if (inArch(x, y, wx, wy, ww, wh)) px(c, x, y, 1, 1, S.hill);
+      }
+      px(c, 21, wy + wh - 14, 4, 2, S.hill); px(c, 22, wy + wh - 16, 2, 2, S.hill);
+      if (phase !== 'day') { px(c, 22, wy + wh - 9, 1, 1, '#ffd46b'); px(c, 33, wy + wh - 7, 1, 1, '#ffd46b'); }
     }
-    px(c, 21, wy + wh - 14, 4, 2, S.hill); px(c, 22, wy + wh - 16, 2, 2, S.hill);
-    if (phase !== 'day') { px(c, 22, wy + wh - 9, 1, 1, '#ffd46b'); px(c, 33, wy + wh - 7, 1, 1, '#ffd46b'); }
     // Pencere kayıtları ve pervaz
     px(c, wx + ww / 2 - 1, wy, 2, wh, '#6b4a2f');
     px(c, wx, wy + 30, ww, 2, '#6b4a2f');
@@ -363,24 +398,40 @@ const Scene = (() => {
     const bx = 114, by = 26;
     px(c, bx, by, 38, 66, '#5a3a24');
     px(c, bx + 2, by + 2, 34, 62, '#24170e');
+    // Kitaplar senin çalışmanla dolar: her 2 saat odak bir kitap; her 10. kitap altın sırtlı, her 25. kitap ışıldar.
+    // Raflar yukarıdan aşağı, soldan sağa dolar; dolunca fazlası kitaplığın üstüne yığılır.
     const bookCols = ['#7a2a2a', '#2a4a7a', '#2a6a4a', '#7a6a2a', '#5a2a6a', '#8a4a2a', '#3a3a5a'];
+    let n = 0;
+    bookGlows = [];
     for (let s = 0; s < 4; s++) {
       const floorY = by + 2 + 15 * s + 13;
       let x = bx + 3;
       let i = 0;
-      while (x < bx + 34) {
+      while (x < bx + 34 && n < books) {
         const r = hash(s * 31 + i, 9);
         const bw = 2 + Math.floor(r * 3);
         const bh = 8 + Math.floor(hash(i, s + 2) * 5);
         if (x + bw > bx + 35) break;
         if (hash(i + 3, s * 7) < 0.1) { x += 3; i++; continue; } // boşluk
-        const col = bookCols[Math.floor(hash(i, s * 13) * bookCols.length)];
-        px(c, x, floorY - bh, bw, bh, col);
-        px(c, x, floorY - bh + 2, bw, 1, '#c9a24a');
+        n++;
+        const gold = n % 10 === 0, glow = n % 25 === 0;
+        px(c, x, floorY - bh, bw, bh, glow ? '#5a3e9a' : gold ? '#c9a24a' : bookCols[Math.floor(hash(i, s * 13) * bookCols.length)]);
+        px(c, x, floorY - bh + 2, bw, 1, glow ? '#c8b8ff' : gold ? '#fff0a0' : '#c9a24a');
+        if (gold && !glow) px(c, x, floorY - bh + bh - 3, bw, 1, '#fff0a0');
+        if (glow) bookGlows.push([x + (bw >> 1), floorY - bh]);
         x += bw + (r > 0.85 ? 1 : 0);
         i++;
       }
       px(c, bx, floorY, 38, 2, '#6a452b');
+    }
+    for (let k = 0; k < Math.min(3, books - n); k++) { // raflar dolunca üstte, baykuşun öbür yanında yatay kitap yığını
+      const w = 12 - (k % 2) * 2, x = bx + 22 + (k % 2), y = by - 3 - k * 3;
+      px(c, x, y, w, 3, bookCols[(k * 3) % bookCols.length]); px(c, x + 2, y + 1, w - 4, 1, '#c9a24a');
+    }
+    if (books < 3) { // daha yeni başlayan kitaplıkta köşede örümcek ağı
+      const cx = bx + 2, cy = by + 2;
+      for (let k = 0; k < 7; k++) { px(c, cx + k, cy, 1, 1, '#5a5266'); px(c, cx, cy + k, 1, 1, '#5a5266'); px(c, cx + k, cy + k, 1, 1, '#4a4456'); }
+      for (let k = 0; k < 5; k++) { px(c, cx + 4, cy + k, 1, 1, '#4a4456'); px(c, cx + k, cy + 4, 1, 1, '#4a4456'); }
     }
 
     // 5. sınıf ödülü: çerçeveli yıldız haritası (takımyıldız çizgileriyle)
@@ -445,6 +496,16 @@ const Scene = (() => {
       const y = Math.round(wy + ((t * (5 + hash(i, 3) * 4) + hash(i, 9) * wh) % wh));
       if (inArch(x, y, wx, wy, ww, wh) && Math.abs(x - (wx + ww / 2 - 0.5)) > 1 && y !== wy + 30 && y !== wy + 31) px(ctx, x, y, 1, 1, '#f4f8ff');
     }
+  }
+
+  // Deniz feneri gece ve akşam yanıp söner; ışıldayan kitaplar pırıldar
+  function drawRoomFx() {
+    if (view === 'deniz' && !skyKey.startsWith('day') && Math.sin(t * 2.5) > 0) {
+      const lx = WIN.x + 27, ly = WIN.y + 27;
+      for (let k = 1; k < 9; k++) if (inArch(lx - k, ly, WIN.x, WIN.y, WIN.w, WIN.h)) { ctx.globalAlpha = 0.6 - k * 0.06; px(ctx, lx - k, ly, 1, 1, '#ffe8a0'); }
+      ctx.globalAlpha = 1; px(ctx, lx, ly, 2, 1, '#fff8d0');
+    }
+    for (const [x, y] of bookGlows) if (Math.sin(t * 3 + x) > 0.4) { px(ctx, x, y - 1, 1, 1, '#e8dcff'); px(ctx, x - 1, y - 2, 1, 1, '#b8a8ff'); }
   }
 
   function drawStars() {
@@ -1106,6 +1167,7 @@ const Scene = (() => {
       t += acc;
       ctx.drawImage(bg, 0, 0);
       drawStars();
+      drawRoomFx();
       if (skyKey.endsWith('winter')) drawSnow();
       CANDLES.forEach(drawCandle);
       drawItems('back');
@@ -1148,6 +1210,18 @@ const Scene = (() => {
       const out = document.createElement('canvas');
       out.width = 24; out.height = 50;
       out.getContext('2d').drawImage(full, 89, 52, 24, 50, 0, 0, 24, 50);
+      return out.toDataURL();
+    },
+    setView(id) { if (id !== view) { view = id; if (bg) buildBg(); } },
+    setBooks(n) { if (n !== books) { books = n; if (bg) buildBg(); } }, // init'ten önce gelirse ilk çizimde kullanılır
+    // Dükkan ikonu: pencere, o manzarayla
+    viewIcon(id) {
+      const saved = view, full = document.createElement('canvas');
+      full.width = W; full.height = H;
+      view = id; buildBg(full.getContext('2d')); view = saved;
+      const out = document.createElement('canvas');
+      out.width = 38; out.height = 54;
+      out.getContext('2d').drawImage(full, WIN.x - 2, WIN.y - 2, 38, 54, 0, 0, 38, 54);
       return out.toDataURL();
     },
     setBrew(b) { brew = b; },
