@@ -1895,7 +1895,7 @@ const Castle = (() => {
     const need = typeof q.need === 'function' ? q.need() : q.need;
     return [Math.min(q.count(quests().c), need), need];
   }
-  const questOf = n => todays().find(q => q.giver === n.name && !quests().claimed[q.id]);
+  const questOf = n => todays().find(q => q.giver === n.name && !quests().claimed[q.id]) || (q => (q && q.giver === n.name ? q : undefined))(extraQuest());
   // Günde bir kez, bitmemiş bir görevi aynı türden başka bir görevle değiştir
   function rerollQuest(id) {
     const Q = quests(), old = QUEST_POOL.find(q => q.id === id);
@@ -1909,12 +1909,53 @@ const Castle = (() => {
   }
   const isDone = q => { const [cur, need] = progress(q); return cur >= need; };
 
+  // ---------- Ek görevler ve haftalık mühür kartı ----------
+  // Günün üç görevi teslim edilince sırayla ek görevler gelir. Altın vermez, 1 mühür verir; mühürler haftalık kartta birikir
+  // (pazartesi sıfırlanır): 5. mühürde +1 mola hakkı, 10. mühürde mühür sandığı (+5 altın). Böylece istenen kadar görev
+  // yapılabilir ama altın kontrolsüz artmaz. Ek görevin ilerlemesi verildiği andaki sayaçtan itibaren sayılır.
+  const NO_EXTRA = new Set(['goal', 'water', 'fount', 'owls', 'ball', 'pumpkin', 'brew', 'gather2', 'sky', 'oldbook']); // günde bir kez yapılabilenler
+  const SEAL_TICKET = 5, SEAL_CHEST = 10, CHEST_COINS = 5;
+  const weekKey = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.toLocaleDateString('sv'); };
+  function sealWeek() {
+    if (!data.seals || data.seals.week !== weekKey()) data.seals = { week: weekKey(), n: 0 };
+    return data.seals;
+  }
+  function newExtra(prevId) {
+    const Q = quests(), opts = QUEST_POOL.filter(q => !NO_EXTRA.has(q.id) && q.id !== prevId && (!q.ok || q.ok()));
+    const q = opts[Math.floor(Math.random() * opts.length)];
+    Q.extra = { id: q.id, base: q.count(Q.c) || 0 };
+    save();
+    return q;
+  }
+  function extraQuest() {
+    const Q = quests();
+    if (!Q.trio) return null;
+    if (!Q.extra || !QUEST_POOL.some(q => q.id === Q.extra.id)) newExtra();
+    const q = QUEST_POOL.find(q => q.id === Q.extra.id), base = Q.extra.base;
+    return { ...q, extra: true, need: typeof q.need === 'function' ? q.need() : q.need, count: c => (q.count(c) || 0) - base };
+  }
+  function claimExtra(n) {
+    const Q = quests(), S = sealWeek();
+    S.n++;
+    data.sealBest = Math.max(data.sealBest || 0, S.n);
+    data.questsDone = (data.questsDone || 0) + 1;
+    let gift = '';
+    if (S.n === SEAL_TICKET) { data.breakTickets = (data.breakTickets || 0) + 1; gift = ` Haftanın ${SEAL_TICKET}. mührü: +1 mola hakkı 🎟!`; }
+    if (S.n === SEAL_CHEST) { data.coins += CHEST_COINS; gift = ` Haftanın ${SEAL_CHEST}. mührü: mühür sandığı açıldı, +${CHEST_COINS} altın!`; }
+    const nx = newExtra(Q.extra.id);
+    save(); render(); renderQuests();
+    say(n.name, `Ek görev tamam! +1 mühür (bu hafta ${S.n}).${gift} Sıradaki: ${nx.giver}, ${nx.where}.`, n, gift ? 7 : 5);
+    if (!player.seated) faceTo(player, n);
+  }
+
   function bump(key) {
     quests().c[key] = (quests().c[key] || 0) + 1;
     save();
     renderQuests();
     const ready = todays().find(q => !quests().claimed[q.id] && isDone(q) && !quests().seen['ready:' + q.id]);
     if (ready) { quests().seen['ready:' + ready.id] = true; save(); toast(`Görev tamam! Ödül için ${ready.giver} ile konuş (${ready.where}).`); }
+    const ex = extraQuest();
+    if (!ready && ex && isDone(ex) && !quests().extra.seen) { quests().extra.seen = true; save(); toast(`Ek görev tamam! Mühür için ${ex.giver} ile konuş (${ex.where}).`); }
   }
 
   function renderQuests() {
@@ -1939,8 +1980,34 @@ const Castle = (() => {
     }
     const got = todays().filter(q => quests().claimed[q.id]).length, li = document.createElement('li');
     li.className = 'quest-trio' + (quests().trio ? ' claimed' : '');
-    li.textContent = quests().trio ? `Günün üçlüsü tamam: +${TRIO_BONUS} altın bonus alındı ✓` : `Üçünü de bitirirsen Müdür Thornbury'den +${TRIO_BONUS} altın bonus (${got}/3)`;
+    li.textContent = quests().trio ? `Günün üçlüsü tamam: +${TRIO_BONUS} altın bonus alındı ✓` : `Üçünü de bitirirsen Müdür Thornbury'den +${TRIO_BONUS} altın bonus (${got}/3), sonra ek görevler açılır`;
     list.appendChild(li);
+    const ex = extraQuest();
+    if (ex) {
+      const [cur, need] = progress(ex), done = cur >= need, el = document.createElement('li');
+      el.className = 'quest extra' + (done ? ' ready' : '');
+      el.innerHTML = '<b></b><span></span><em></em>';
+      el.querySelector('b').textContent = `Ek görev · ${ex.giver} · ${ex.where}`;
+      el.querySelector('span').textContent = done ? 'Bitti! Mührünü almak için yanına git.' : ex.ask;
+      el.querySelector('em').textContent = `${cur}/${need}${ex.unit || ''} · 1 mühür`;
+      if (!done) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'quest-swap'; b.textContent = '↻'; b.title = 'Başka bir ek görev ver';
+        b.onclick = () => { newExtra(ex.id); renderQuests(); };
+        el.appendChild(b);
+      }
+      list.appendChild(el);
+    }
+    if (quests().trio || sealWeek().n) {
+      const n = sealWeek().n, el = document.createElement('li');
+      el.className = 'quest-seals';
+      el.innerHTML = '<span></span><small></small>';
+      el.querySelector('span').textContent = `Haftanın mühürleri ${'●'.repeat(Math.min(n, SEAL_CHEST))}${'○'.repeat(Math.max(0, SEAL_CHEST - n))} ${n}${n <= SEAL_CHEST ? '/' + SEAL_CHEST : ''}`;
+      el.querySelector('small').textContent = n >= SEAL_CHEST ? 'Sandık açıldı ✓ Mühür toplamaya devam edebilirsin; pazartesi kart yenilenir.'
+        : n >= SEAL_TICKET ? `🎟 alındı ✓ · ${SEAL_CHEST}. mühürde sandık (+${CHEST_COINS} altın)`
+        : `${SEAL_TICKET}. mühürde +1 🎟 · ${SEAL_CHEST}. mühürde sandık (+${CHEST_COINS} altın)`;
+      list.appendChild(el);
+    }
   }
 
   // ---------- Konuşma ve baykuş postası ----------
@@ -2565,6 +2632,7 @@ const Castle = (() => {
 
   function talk(n) {
     const q = questOf(n);
+    if (q && q.extra && isDone(q)) return claimExtra(n);
     if (q && isDone(q)) {
       quests().claimed[q.id] = true;
       const mult = data.wisdom ? 2 : 1; // bilgelik iksiri
@@ -2576,7 +2644,7 @@ const Castle = (() => {
       save(); render(); renderQuests();
       const c = document.querySelector('.coins');
       c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
-      say(n.name, `Harika iş! Ödülün: +${q.reward * mult} altın.${mult > 1 ? ' (Bilgelik iksiri!)' : ''}${trio ? ` Günün üç görevi de bitti: Müdür Thornbury'den +${TRIO_BONUS} altın bonus!` : ''}`, n, trio ? 6 : 4);
+      say(n.name, `Harika iş! Ödülün: +${q.reward * mult} altın.${mult > 1 ? ' (Bilgelik iksiri!)' : ''}${trio ? ` Günün üç görevi de bitti: Müdür Thornbury'den +${TRIO_BONUS} altın bonus! Artık ek görevler açıldı.` : ''}`, n, trio ? 7 : 4);
       if (!player.seated) faceTo(player, n);
       return;
     }

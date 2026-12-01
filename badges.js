@@ -32,6 +32,8 @@ const Badges = (() => {
     { id: 'iksir', icon: '♁', name: 'İlk İksir', desc: 'Bir iksir demleyip iç.', ok: () => (data.potionsMade || 0) >= 1 },
     { id: 'tarif', icon: '♁', name: 'İksir Ustası', desc: 'Bütün iksir tariflerini öğren.', ok: () => (data.recipes || []).length >= 3 },
     { id: 'kale', icon: '⌂', name: 'Kale Kahramanı', desc: '10 kale görevi tamamla.', ok: () => (data.questsDone || 0) >= 10 },
+    { id: 'muhur5', icon: '◈', name: 'Mühürcü', desc: 'Bir haftada ek görevlerden 5 mühür topla.', ok: () => (data.sealBest || 0) >= 5 },
+    { id: 'muhur10', icon: '◈', name: 'Mühür Ustası', desc: 'Bir haftada 10 mühür topla.', ok: () => (data.sealBest || 0) >= 10 },
     { id: 'gece', icon: '☾', name: 'Gece Kuşu', desc: 'Gece yarısından sonra bir oturum bitir.', ok: () => flag('night') },
     { id: 'sabah', icon: '☼', name: 'Erken Kalkan', desc: "Sabah 05.00–07.00 arası bir oturum bitir.", ok: () => flag('early') },
     { id: 'dukkan', icon: '◆', name: 'Koleksiyoncu', desc: 'Dükkandan 5 eşya al.', ok: () => data.owned.length >= 5 },

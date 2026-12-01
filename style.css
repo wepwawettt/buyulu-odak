@@ -417,6 +417,9 @@ canvas[hidden] { display: none !important; }
 .quest-swap:hover { color: var(--gold); }
 .quest-trio { font-size: 15px; color: var(--muted); border-top: 1px dashed #4a4266; padding-top: 4px; }
 .quest-trio.claimed { color: #b8d890; }
+.quest.extra b { color: #c8b0f0; }
+.quest-seals { display: flex; flex-direction: column; font-size: 16px; color: #c8b0f0; letter-spacing: 0.5px; }
+.quest-seals small { font-size: 14px; color: var(--muted); letter-spacing: 0; }
 .map-bubble {
   position: absolute; z-index: 2; transform: translate(-50%, -100%);
   background: #fffbea; color: #3a2e48; padding: 2px 7px 3px; max-width: 38%;
