@@ -127,8 +127,8 @@ const Castle = (() => {
   // Yuvarlak göl, iskele, nilüferler ve sazlar
   for (const [y, x0, x1] of [[24, 3, 6], [25, 2, 9], [26, 2, 9], [27, 2, 9], [28, 3, 8]]) fill(x0, y, x1, y, 'b');
   fill(7, 24, 7, 27, ','); // iskele kıyıdaki ahşap başlıktan suya uzanır
-  put([[9, 27], [3, 25], [6, 28], [2, 26]], '$');
-  fill(3, 26, 4, 27, 'g'); put([[3, 26]], '*'); put([[4, 27]], 'f'); // gölün ortasında çiçekli ağaçlı küçük ada
+  put([[6, 28], [2, 26]], '$');
+  fill(3, 26, 4, 27, 'g'); put([[3, 27]], '%'); // gölün ortasında küçük ada: sazlar ve parlayan eski bir rün taşı (drawLake)
   put([[10, 25], [10, 26], [9, 28], [2, 24], [7, 29], [2, 28], [10, 27]], '%');
   // Balkabağı tarlası: çitle çevrili sürülmüş toprak, ortada korkuluk
   fill(12, 25, 20, 25, '='); fill(12, 26, 12, 28, '='); fill(20, 26, 20, 28, '='); put([[16, 25]], '_');
@@ -538,7 +538,7 @@ const Castle = (() => {
           px(c, X, Y, T, T, deep >= 8 ? '#366ea0' : '#3a72a4');
           if (hash(x, y) > 0.4) px(c, X + 3, Y + 5, 5, 1, '#5a92c4');
           if (hash(y, x) > 0.5) px(c, X + 9, Y + 11, 4, 1, '#5a92c4');
-          const sand = '#e8d8a8', foam = '#a8d4f0';
+          const sand = '#5e6266', foam = '#3e5a64';
           if (!wet(0, -1)) { px(c, X, Y, T, 4, sand); px(c, X, Y + 4, T, 1, foam); }
           if (!wet(0, 1)) { px(c, X, Y + 12, T, 4, sand); px(c, X, Y + 11, T, 1, foam); }
           if (!wet(-1, 0)) { px(c, X, Y, 4, T, sand); px(c, X + 4, Y + 1, 1, T - 2, foam); }
@@ -1067,26 +1067,39 @@ const Castle = (() => {
       if (tch === ',' || (SOLID.has(tch) && !'b$'.includes(tch))) continue; // iskele, çalı, fener, ağaç olduğu gibi kalsın
       if (wet[i]) { // kıyıdan derine: dama dokulu yumuşak geçiş (keskin halkalar olmasın)
         const d = dist[i] + ((qx + py) % 2) * 1.6 - 0.8;
-        px(c, qx, py, 1, 1, dist[i] < 1.5 ? '#a8d0dc' : d < 4 ? '#3f7a8c' : d < 9 ? '#336a7e' : d < 14 ? '#2a596e' : '#204a5e');
+        const weed = d > 7 && Math.sin(qx * 0.11 + py * 0.06) * Math.sin(py * 0.27 - qx * 0.09) + Math.sin(qx * 0.05 - py * 0.04) * 0.35 > 0.78; // derinde koyu, dağınık gölgeler
+        px(c, qx, py, 1, 1, dist[i] < 1.5 ? '#4e7480' : weed ? '#14303e' : d < 4 ? '#2a5664' : d < 9 ? '#204656' : d < 14 ? '#183848' : '#112a3a');
       }
-      else if (field[i] > 0.3 && !'b$'.includes(tch)) px(c, qx, py, 1, 1, field[i] > 0.45 ? '#a8946c' : '#c4b48a'); // ıslak ve kuru kum
+      else if (field[i] > 0.3 && !'b$'.includes(tch)) { // taşlı kıyı: suya yakın ıslak koyu çakıl, dışında yosunlu taş
+        const h = hash(qx, py);
+        px(c, qx, py, 1, 1, field[i] > 0.45 ? (h > 0.72 ? '#62666c' : '#474a52') : h > 0.78 ? '#8a8c84' : h > 0.42 ? '#6c7266' : '#56664c');
+      }
     }
     for (const [cx, cy] of lakeC) { // durgun su çizgileri ve kıyıda çakıllar
       if (at(Math.floor(cx / T), Math.floor(cy / T)) === ',') continue;
-      if (hash(cx, cy) > 0.5) px(c, cx - 3, cy + 2, 5, 1, '#4e8a9c');
-      if (hash(cy, cx) > 0.6) px(c, cx + 1, cy - 4, 3, 1, '#4e8a9c');
+      if (hash(cx, cy) > 0.5) px(c, cx - 3, cy + 2, 5, 1, '#305c6a');
+      if (hash(cy, cx) > 0.6) px(c, cx + 1, cy - 4, 3, 1, '#305c6a');
     }
-    for (let i = 0; i < 26; i++) { const ang = hash(i, 71) * 6.283, [cx, cy] = lakeC[Math.floor(hash(i, 73) * lakeC.length)]; const qx = Math.round(cx + Math.cos(ang) * 15), py = Math.round(cy + Math.sin(ang) * 15), tch = at(Math.floor(qx / T), Math.floor(py / T)); if (!'b$,'.includes(tch)) px(c, qx, py, 2, 1, '#a8a090'); }
+    for (let i = 0; i < 26; i++) { const ang = hash(i, 71) * 6.283, [cx, cy] = lakeC[Math.floor(hash(i, 73) * lakeC.length)]; const qx = Math.round(cx + Math.cos(ang) * 15), py = Math.round(cy + Math.sin(ang) * 15), tch = at(Math.floor(qx / T), Math.floor(py / T)); if (!'b$,'.includes(tch)) { // yosunlu kaya
+      const big = hash(i, 77) > 0.5;
+      px(c, qx - 1, py, big ? 5 : 3, big ? 3 : 2, '#3e4048'); px(c, qx, py, big ? 3 : 2, big ? 2 : 1, '#6e7078'); px(c, qx, py, 1, 1, '#9a9ca2');
+      if (big) px(c, qx + 1, py - 1, 2, 1, '#5a7a4a');
+      if (Events.active() === 'kis') { px(c, qx - 1, py - 1, big ? 4 : 3, 1, '#eef3fa'); px(c, qx, py, big ? 3 : 2, 1, '#dce6f2'); } // kar başlığı
+    } }
     for (const [x, y] of tilesOf(',').filter(([, y]) => y >= 21)) { // iskele: kenar kirişleri ve suya inen dikmeler
       const X = x * T, Y = y * T;
       px(c, X, Y, 1, T, '#4a3020'); px(c, X + 15, Y, 1, T, '#4a3020');
-      if (y >= 25) { px(c, X - 1, Y + 12, 2, 5, '#3a2618'); px(c, X + 15, Y + 12, 2, 5, '#3a2618'); px(c, X - 1, Y + 16, 2, 1, '#a8d0dc'); px(c, X + 15, Y + 16, 2, 1, '#a8d0dc'); }
+      if (y >= 25) { px(c, X - 1, Y + 12, 2, 5, '#3a2618'); px(c, X + 15, Y + 12, 2, 5, '#3a2618'); px(c, X - 1, Y + 16, 2, 1, '#4e7480'); px(c, X + 15, Y + 16, 2, 1, '#4e7480'); }
       if (at(x, y + 1) !== ',') px(c, X, Y + 15, T, 1, '#3a2618');
+      if (Events.active() === 'kis') for (let k = 0; k < T; k++) { // kışın iskelenin kenarlarında kar, ortası yürünmüş
+        const wl = 1 + Math.floor(hash(x * 7 + k, y) * 3), wr = 1 + Math.floor(hash(y * 5 + k, x) * 3);
+        px(c, X + 1, Y + k, wl, 1, '#e8eef6'); px(c, X + 15 - wr, Y + k, wr, 1, '#e8eef6');
+      }
     }
-    for (const [x, y] of tilesOf('$')) { // nilüferler suyun üstünde
+    if (Events.active() !== 'kis') for (const [x, y] of tilesOf('$')) { // nilüferler suyun üstünde (kışın buzun altında kalır)
       const X = x * T, Y = y * T;
-      px(c, X + 3, Y + 6, 9, 5, '#4e8a4e'); px(c, X + 4, Y + 5, 7, 7, '#5a9a56'); px(c, X + 7, Y + 5, 2, 3, '#336a7e');
-      px(c, X + 5, Y + 7, 3, 1, '#7ac87a'); px(c, X + 9, Y + 8, 2, 2, '#f6a8c8'); px(c, X + 10, Y + 7, 1, 1, '#ffd0e0');
+      px(c, X + 5, Y + 7, 6, 3, '#2e5a3a'); px(c, X + 6, Y + 6, 4, 5, '#3a6a44'); px(c, X + 8, Y + 6, 1, 2, '#204656');
+      px(c, X + 6, Y + 8, 2, 1, '#5a8a5a'); px(c, X + 9, Y + 8, 1, 1, '#dcd4f0');
     }
     for (const [x, y] of tilesOf('%')) { // sazlar kumun üstünde yeniden
       const X = x * T, Y = y * T;
@@ -1266,7 +1279,11 @@ const Castle = (() => {
         if (!(ty >= 21 || (tx >= 10 && tx <= 22 && ty >= 13 && ty <= 19))) continue;
         const k = (yy * BW + xx) * 4, r = sd[k], g = sd[k + 1], b = sd[k + 2], L = 0.3 * r + 0.59 * g + 0.11 * b, h = hash(xx, yy);
         let col = null;
-        if (b > r + 30 && b > g + 5) col = L > 110 ? (h > 0.97 ? [138, 166, 196] : [219, 233, 245]) : [169, 195, 218]; // buz
+        if (b > r + 30 && b > g + 5) { // buz: koyu (derin) yerler kara buz, kıyıya doğru açılır; yer yer kar savruntusu
+          const k2 = Math.min(1, Math.max(0, (L - 25) / 95)), drift = Math.sin(xx * 0.13 + yy * 0.05) + Math.sin(yy * 0.31 - xx * 0.09) * 0.6;
+          const glare = (xx + yy * 2) % 9 === 0 && Math.sin(xx * 0.09 + yy * 0.02) > 0.72 ? 30 : 0; // buzda çapraz parlama
+          col = drift > 1.45 && h > 0.2 ? [232, 240, 250] : [70 + k2 * 140 + glare, 118 + k2 * 112 + glare, 170 + k2 * 78 + glare * 0.4];
+        }
         else if (g > r + 6 && g >= b) {
           if (at(tx, ty) === 'I') col = L > 105 ? [208, 220, 236] : [190, 204, 224]; // sahada biraz mavimsi kar: beyaz çizgiler görünsün
           else if (L > 105) col = h > 0.5 ? [238, 243, 250] : [226, 234, 244];
@@ -2257,61 +2274,190 @@ const Castle = (() => {
   const roamerNear = () => roamers.find(r => Math.hypot(r.x - player.x, r.y - player.y) < 18);
   const ROAM_LINES = ['mutlu mutlu dolaşıyor.', 'balkabaklarını kokluyor.', 'seni görünce sevindi!', 'Hollis\'in kulübesinin önünde güneşleniyor.'];
 
-  // ===== Göl süsleri: sandallar, ara sıra dev ahtapot, ay yansıması =====
+  // ===== Göl: derin, karanlık ve gizemli. Fenerli sandallar, yüzen fenerler, sis, adada parlayan rün taşı,
+  // derinden yükselen kabarcıklar ve ara sıra yüzeye çıkan dev yaratığın kolu. Kış Şenliği'nde kara buz ve çatlaklar.
+  const BOATS = [[8 * T + 2, 26 * T + 4, 0]]; // iskeleye bağlı tek sandal
+  const RUNE = [4 * T + 1, 27 * T + 3]; // rün taşının dibi (adanın ortası)
+  const deepTiles = lakeTiles.filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => 'b$'.includes(at(x + dx, y + dy))));
+  const LANTERNS = [[5.6, 25.2], [8.6, 28.0]];
+  const MISTS = [[0, 25.0, 46], [0.35, 26.2, 38], [0.6, 27.4, 52], [0.8, 28.4, 34], [0.18, 24.6, 30]];
+  const WISPS = [[10.4, 25.2], [2.0, 24.4]];
+  const CRACKS = (() => { // kara buzdaki çatlaklar (her yıl aynı)
+    const out = [];
+    for (let i = 0; i < 6; i++) {
+      const [x, y] = deepTiles[Math.floor(hash(i, 91) * deepTiles.length)] || [5, 26];
+      let cx = x * T + 8, cy = y * T + 8, ang = hash(i, 93) * 6.283;
+      for (let s = 0; s < 10; s++) {
+        out.push([Math.round(cx), Math.round(cy)]);
+        ang += (hash(i * 31 + s, 95) - 0.5) * 1.2;
+        cx += Math.cos(ang) * 1.6; cy += Math.sin(ang) * 0.9;
+        if (!'b$'.includes(at(Math.floor(cx / T), Math.floor(cy / T)))) break;
+      }
+    }
+    return out;
+  })();
+  const SKATE_C = [4 * T + 2, 27 * T], SKATE_R = [25, 20]; // adanın çevresindeki paten halkası
+  const SKATERS = [
+    { look: { house: 'kizil', hair: 'kahve', skin: 1, outfit: 'klasik' }, scarf: '#c83a3a', o: 0 },
+  ];
+  const SKATE_TRACK = [];
+  for (let i = 0; i < 90; i++) if (i % 3) {
+    const a = i / 90 * 6.283, e = 1 + Math.sin(i * 0.7) * 0.05;
+    SKATE_TRACK.push([Math.round(SKATE_C[0] + Math.cos(a) * SKATE_R[0] * e), Math.round(SKATE_C[1] + Math.sin(a) * SKATE_R[1] * e)]);
+  }
+  const onScreen = (X, Y, m = 12) => X > -m && X < VW + m && Y > -m && Y < VH + m;
+  const glowAt = (X, Y, r, col, a) => {
+    ctx.globalCompositeOperation = 'screen';
+    const g = ctx.createRadialGradient(X, Y, 0, X, Y, r);
+    g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = g; ctx.fillRect(X - r, Y - r, r * 2, r * 2);
+    ctx.globalCompositeOperation = 'source-over';
+  };
   function drawLake() {
-    const frozen = Events.active() === 'kis';
-    const boat = (wx, wy, p) => {
+    const frozen = Events.active() === 'kis', phase = Scene.skyPhase(), dark = phase === 'night' ? 1 : phase === 'dusk' ? 0.7 : 0.35;
+    for (const [wx, wy, p] of BOATS) { // sandal: sivri burunlu, içi koyu, direğinde fener
       const X = Math.round(wx - cam.x), Y = Math.round(wy - cam.y + (frozen ? 0 : Math.sin(t * 1.6 + p) * 1));
-      if (X < -20 || X > VW + 4 || Y < -10 || Y > VH + 10) return;
-      px(ctx, X, Y + 3, 14, 3, '#7a5236'); px(ctx, X + 1, Y + 6, 12, 1, '#5a3a24'); px(ctx, X + 1, Y + 3, 12, 1, '#a07454');
-      px(ctx, X + 10, Y - 4, 1, 7, '#5a4a3a'); px(ctx, X + 9, Y - 6, 3, 3, '#ffd46b');
-    };
-    boat(8 * T + 2, 26 * T + 4, 0); boat(2 * T + 2, 27 * T + 8, 2);
-    if (frozen) { // buzda kayan ışıltılar
-      for (const [x, y] of lakeTiles) {
+      if (!onScreen(X, Y, 20)) continue;
+      if (!frozen) px(ctx, X + 1, Y + 7, 13, 1, 'rgba(8,16,24,0.45)');
+      px(ctx, X, Y + 3, 14, 3, '#6a4428'); px(ctx, X + 14, Y + 3, 1, 2, '#6a4428'); px(ctx, X + 15, Y + 3, 1, 1, '#6a4428');
+      px(ctx, X + 1, Y + 6, 12, 1, '#3e2818'); px(ctx, X, Y + 3, 15, 1, '#9a7050');
+      px(ctx, X + 2, Y + 4, 10, 1, '#2e1e14'); px(ctx, X + 6, Y + 4, 2, 1, '#8a6040'); // içi ve oturak
+      if (frozen) { px(ctx, X + 1, Y + 3, 13, 2, '#e8eef6'); px(ctx, X + 3, Y + 3, 4, 1, '#ffffff'); px(ctx, X - 1, Y + 6, 17, 1, '#dce6f2'); } // karla dolu, buza saplanmış
+      px(ctx, X + 11, Y - 2, 1, 5, '#2e2620'); px(ctx, X + 11, Y - 2, 2, 1, '#2e2620');
+      px(ctx, X + 12, Y - 1, 2, 3, '#2a2420'); px(ctx, X + 12, Y, 2, 1, Math.sin(t * 7 + p) > -0.6 ? '#ffd46b' : '#e8a84a');
+      if (!frozen) px(ctx, X + 12, Y + 8, 2, 1, `rgba(255,212,107,${0.25 + 0.2 * dark})`); // fenerin sudaki yansıması
+    }
+    if (!frozen) drawRune(dark, false);
+    if (frozen) {
+      for (const [sx, sy] of SKATE_TRACK) { // buzda paten izleri
+        const X = sx - cam.x, Y = sy - cam.y;
+        if (onScreen(X, Y)) px(ctx, X, Y, 1, 1, 'rgba(255,255,255,0.55)');
+      }
+      for (const [cx, cy] of CRACKS) { // buzdaki çatlaklar
+        const X = cx - cam.x, Y = cy - cam.y;
+        if (!onScreen(X, Y)) continue;
+        px(ctx, X, Y, 2, 1, 'rgba(240,248,255,0.6)'); px(ctx, X, Y + 1, 2, 1, 'rgba(40,70,100,0.3)');
+      }
+      for (const [x, y] of lakeTiles) { // buzda kayan ışıltılar
         if (hash(x + Math.floor(t * 0.8), y) < 0.85) continue;
         const X = x * T - cam.x, Y = y * T - cam.y;
-        if (X < -T || X > VW || Y < -T || Y > VH) continue;
+        if (!onScreen(X, Y, T)) continue;
         const sx = X + 3 + Math.floor(hash(y, x) * 9), sy = Y + 4 + Math.floor(hash(x, y) * 8);
         px(ctx, sx, sy, 1, 1, '#ffffff'); px(ctx, sx - 1, sy, 3, 1, 'rgba(255,255,255,0.5)');
       }
+      LANTERNS.forEach(([lx, ly]) => { // buza sıkışıp kalan fenerler: kazığın ucunda sıcak ışık
+        const X = Math.round(lx * T - cam.x), Y = Math.round(ly * T - cam.y);
+        if (!onScreen(X, Y)) return;
+        px(ctx, X - 1, Y + 1, 4, 1, `rgba(255,200,120,${0.25 + 0.25 * dark})`);
+        px(ctx, X, Y - 2, 1, 3, '#3a2e26'); px(ctx, X - 1, Y - 5, 3, 3, '#c8783a'); px(ctx, X, Y - 4, 1, 1, '#fff0b0');
+        px(ctx, X - 1, Y - 6, 3, 1, '#eef3fa');
+        glowAt(X, Y - 4, 10, '255,200,120', 0.12 + 0.2 * dark);
+      });
+      const sk = SKATERS.map((s, i) => { // adanın çevresinde paten kayan öğrenci
+        const a = t * 0.5 + s.o, vx = -Math.sin(a) * SKATE_R[0], vy = Math.cos(a) * SKATE_R[1];
+        return { s, x: Math.round(SKATE_C[0] + Math.cos(a) * SKATE_R[0] - cam.x), y: Math.round(SKATE_C[1] + Math.sin(a) * SKATE_R[1] - cam.y), vx, vy };
+      });
+      const skater = ({ s, x, y, vx, vy }) => {
+        if (!onScreen(x, y, 16)) return;
+        const dir = Math.abs(vx) > Math.abs(vy) * 1.2 ? (vx < 0 ? 'left' : 'right') : vy < 0 ? 'up' : 'down';
+        px(ctx, x - 4, y - 1, 8, 2, 'rgba(40,60,90,0.25)');
+        drawWizard(ctx, s.look, x, y, dir, 0);
+        px(ctx, x - 3, y, 2, 1, '#c8d4e0'); px(ctx, x + 1, y, 2, 1, '#c8d4e0'); // patenler
+        const wave = Math.round(Math.sin(t * 8 + s.o));
+        if (dir === 'left' || dir === 'right') px(ctx, dir === 'left' ? x + 3 : x - 6, y - 7 + wave, 4, 1, s.scarf); // arkada uçuşan atkı
+        else px(ctx, x - 3, y - 7, 6, 1, s.scarf);
+      };
+      sk.filter(k => k.y + cam.y < RUNE[1]).forEach(skater);
+      drawRune(dark, true);
+      sk.filter(k => k.y + cam.y >= RUNE[1]).forEach(skater);
+      drawMist(0.6 + 0.4 * dark);
       return;
     }
     for (let i = 0; i < 3; i++) { // suya düşen damlaların halkaları
       const cyc = Math.floor(t / 3 + i * 0.33), k = (t / 3 + i * 0.33) % 1, lt = lakeTiles[Math.floor(hash(cyc, i + 11) * lakeTiles.length)];
       const X = Math.round(lt[0] * T + 8 - cam.x), Y = Math.round(lt[1] * T + 8 - cam.y), r = 1 + k * 5;
-      if (X < -10 || X > VW + 10 || Y < -10 || Y > VH + 10) continue;
-      ctx.globalAlpha = 0.55 * (1 - k);
-      for (let a = 0; a < 12; a++) px(ctx, X + Math.cos(a / 12 * 6.283) * r, Y + Math.sin(a / 12 * 6.283) * r * 0.5, 1, 1, '#c8e8f0');
+      if (!onScreen(X, Y)) continue;
+      ctx.globalAlpha = 0.4 * (1 - k);
+      for (let a = 0; a < 12; a++) px(ctx, X + Math.cos(a / 12 * 6.283) * r, Y + Math.sin(a / 12 * 6.283) * r * 0.5, 1, 1, '#8ab8c8');
       ctx.globalAlpha = 1;
     }
-    for (let i = 0; i < 3; i++) { // ördek ailesi: anne önde, iki yavru arkada
-      const a = t * 0.18 - i * 0.22, wx = 4.2 * T + Math.cos(a) * 2.2 * T, wy = 26.8 * T + Math.sin(a) * 1.3 * T;
-      const X = Math.round(wx - cam.x), Y = Math.round(wy - cam.y + Math.sin(t * 3 + i) * 0.6), big = i === 0, left = Math.sin(a) > 0;
-      if (X < -8 || X > VW + 8 || Y < -8 || Y > VH + 8) continue;
-      const w = big ? 6 : 4;
-      px(ctx, X - w / 2, Y, w, big ? 3 : 2, big ? '#f4f0e8' : '#ffe070');
-      px(ctx, left ? X - w / 2 - 1 : X + w / 2 - 1, Y - 2, 2, 2, big ? '#3a8a4a' : '#ffe070');
-      px(ctx, left ? X - w / 2 - 2 : X + w / 2 + 1, Y - 1, 1, 1, '#f08a3a');
-      if (Math.sin(t * 2 + i) > 0.5) px(ctx, X - w / 2 - 1, Y + (big ? 3 : 2), w + 2, 1, 'rgba(200,230,255,0.6)');
+    { // derinden yükselen kabarcıklar: altta bir şey yaşıyor
+      const cyc = Math.floor(t / 7), k = t % 7;
+      if (k < 2.2) {
+        const lt = deepTiles[Math.floor(hash(cyc, 17) * deepTiles.length)], X = Math.round(lt[0] * T + 6 - cam.x), Y = Math.round(lt[1] * T + 9 - cam.y);
+        if (onScreen(X, Y)) for (let b = 0; b < 3; b++) {
+          const kb = k - b * 0.5;
+          if (kb < 0 || kb > 1.2) continue;
+          const bx = X + b * 3 - 2 + Math.round(Math.sin(t * 5 + b) * 0.6);
+          px(ctx, bx, Y, 2, 2, kb > 1 ? 'rgba(160,210,225,0.25)' : 'rgba(160,210,225,0.55)'); px(ctx, bx, Y, 1, 1, 'rgba(230,250,255,0.7)');
+        }
+      }
     }
-    const cyc = Math.floor(t / 22), k = t % 22;
-    if (k < 4) { // dev ahtapotun kolu yükselir, kıvrılır, batar
-      const lt = lakeTiles[Math.floor(hash(cyc, 4) * lakeTiles.length)], lx = lt[0] * T + 8, ly = lt[1] * T + 10;
-      const X = Math.round(lx - cam.x), Y = Math.round(ly - cam.y), hgt = Math.round(Math.sin(k / 4 * Math.PI) * 14);
-      for (let i = 0; i < hgt; i++) px(ctx, X + Math.round(Math.sin(i * 0.35 + t * 2) * 2), Y - i, 3, 1, i % 4 === 1 ? '#c87aa8' : '#9a4a7a');
-      if (hgt > 2) px(ctx, X - 3, Y, 9, 1, '#a8d0f0');
+    const cyc = Math.floor(t / 20), k = t % 20;
+    if (k < 5 && deepTiles.length) { // dev yaratığın kolu: suyu yarıp yükselir, ucu kıvrılır, yavaşça batar
+      const lt = deepTiles[Math.floor(hash(cyc, 4) * deepTiles.length)], lx = lt[0] * T + 8, ly = lt[1] * T + 11;
+      const X = Math.round(lx - cam.x), Y = Math.round(ly - cam.y), hgt = Math.round(Math.sin(k / 5 * Math.PI) * 12), side = hash(cyc, 6) > 0.5 ? 1 : -1;
+      if (onScreen(X, Y, 30)) {
+        for (let i = 0; i < hgt; i++) {
+          const f = i / 12, w = Math.max(1, Math.round(3 - f * 2)), tip = Math.max(0, i - hgt + 4);
+          const off = Math.round(Math.sin(i * 0.3 + t * 1.6) * f * 2) + side * Math.round(tip * tip * 0.22);
+          px(ctx, X + off - 1, Y - i, w + 2, 1, '#2a1e34');
+          px(ctx, X + off, Y - i, w, 1, '#6a4a7c'); px(ctx, X + off, Y - i, 1, 1, '#8a6a9c');
+          if (i % 3 === 1 && w > 1) px(ctx, X + off + w - 1, Y - i, 1, 1, '#e0b8d0'); // vantuzlar
+        }
+        if (hgt > 2) { // kolun dibinde köpük ve halkalar
+          px(ctx, X - 3, Y, 8, 1, 'rgba(190,225,235,0.7)'); px(ctx, X - 1, Y + 1, 5, 1, 'rgba(190,225,235,0.4)');
+          const r = 4 + (k % 1.2) * 4;
+          ctx.globalAlpha = 0.35;
+          for (let a = 0; a < 16; a++) px(ctx, X + 1 + Math.cos(a / 16 * 6.283) * r, Y + Math.sin(a / 16 * 6.283) * r * 0.45, 1, 1, '#a8d0dc');
+          ctx.globalAlpha = 1;
+        }
+      }
     }
-    if (Scene.skyPhase() === 'night') for (let i = 0; i < 5; i++) { // ay yansıması
+    LANTERNS.forEach(([lx, ly], i) => { // suda yüzen kağıt fenerler
+      const X = Math.round(lx * T + Math.sin(t * 0.25 + i * 2.1) * 6 - cam.x), Y = Math.round(ly * T + Math.cos(t * 0.2 + i * 1.3) * 3 + Math.sin(t * 1.4 + i) * 0.6 - cam.y);
+      if (!onScreen(X, Y)) return;
+      px(ctx, X - 1, Y + 1, 3, 1, 'rgba(8,16,24,0.5)');
+      px(ctx, X, Y - 2, 2, 3, '#c8783a'); px(ctx, X, Y - 1, 2, 1, '#ffd890');
+      px(ctx, X, Y + 2, 2, 1, `rgba(255,210,140,${0.2 + 0.25 * dark})`);
+      glowAt(X, Y, 7, '255,200,120', 0.1 + 0.16 * dark);
+    });
+    if (phase === 'night') for (let i = 0; i < 5; i++) { // ay yansıması
       const X = Math.round(5 * T + 4 - cam.x + Math.sin(t * 2 + i) * 2), Y = Math.round(26 * T + 4 + i * 5 - cam.y);
-      px(ctx, X, Y, 6 - i, 1, 'rgba(255,250,210,0.55)');
+      px(ctx, X, Y, 6 - i, 1, 'rgba(255,250,210,0.5)');
     }
     for (const [x, y] of lakeTiles) { // suda parıltılar
-      if (hash(x + Math.floor(t * 1.5), y) < 0.88) continue;
+      if (hash(x + Math.floor(t * 1.5), y) < 0.9) continue;
       const X = x * T - cam.x, Y = y * T - cam.y;
-      if (X < -T || X > VW || Y < -T || Y > VH) continue;
-      px(ctx, X + 4 + Math.floor(hash(y, x) * 8), Y + 4 + Math.floor(hash(x, y) * 8), 3, 1, '#a8d4f8');
+      if (!onScreen(X, Y, T)) continue;
+      px(ctx, X + 4 + Math.floor(hash(y, x) * 8), Y + 4 + Math.floor(hash(x, y) * 8), 3, 1, 'rgba(160,210,225,0.7)');
     }
+    if (phase !== 'day') WISPS.forEach(([wx, wy], i) => { // akşam ve gece sazların üstünde gezinen soluk ışıklar
+      const X = Math.round(wx * T + Math.sin(t * 0.6 + i * 2) * 8 - cam.x), Y = Math.round(wy * T + Math.sin(t * 0.9 + i) * 4 - cam.y);
+      if (!onScreen(X, Y) || Math.sin(t * 0.7 + i * 2.4) < -0.3) return;
+      px(ctx, X, Y, 1, 1, '#d8fff4'); glowAt(X, Y, 6, '140,255,220', 0.3);
+    });
+    drawMist(dark);
+  }
+  function drawRune(dark, snow) { // adada eski rün taşı: yosunlu, üstündeki işaret mavi mavi nabız gibi parlar
+    const X = Math.round(RUNE[0] - cam.x), Y = Math.round(RUNE[1] - cam.y);
+    if (!onScreen(X, Y, 20)) return;
+    px(ctx, X - 3, Y - 9, 6, 9, '#24222a'); px(ctx, X - 2, Y - 10, 4, 1, '#24222a');
+    px(ctx, X - 2, Y - 9, 4, 8, '#5e5c66'); px(ctx, X - 2, Y - 9, 1, 8, '#7a7882'); px(ctx, X + 1, Y - 8, 1, 7, '#4a4852');
+    px(ctx, X - 2, Y - 9, 2, 1, '#5a7a4a'); px(ctx, X - 3, Y, 6, 1, 'rgba(20,24,30,0.4)');
+    if (snow) { px(ctx, X - 2, Y - 10, 4, 1, '#eef3fa'); px(ctx, X - 3, Y - 9, 3, 1, '#eef3fa'); px(ctx, X - 4, Y, 8, 1, '#e8eef6'); } // kar başlığı
+    const a = 0.55 + 0.45 * Math.sin(t * 1.8), rc = `rgba(150,235,255,${a})`;
+    px(ctx, X - 1, Y - 7, 1, 4, rc); px(ctx, X, Y - 6, 1, 1, rc); px(ctx, X, Y - 4, 1, 1, rc);
+    glowAt(X, Y - 5, 9, '120,220,255', 0.18 * a * (0.5 + dark));
+  }
+  function drawMist(a) { // gölün üstünde yavaşça süzülen sis şeritleri
+    const x0 = 1.5 * T, span = 9.5 * T;
+    MISTS.forEach(([o, my, w], i) => {
+      const X = Math.round(x0 + ((o * span + t * (2 + i * 0.6)) % (span + w)) - w - cam.x), Y = Math.round(my * T + Math.sin(t * 0.3 + i) * 2 - cam.y);
+      if (!onScreen(X + w / 2, Y, w)) return;
+      ctx.fillStyle = `rgba(200,215,230,${0.06 * a})`;
+      ctx.fillRect(X, Y, w, 4); ctx.fillRect(X + 4, Y - 1, w - 8, 6); ctx.fillRect(X + 10, Y - 2, w - 20, 8);
+    });
   }
 
   // Bahçenin canlı ayrıntıları: kelebekler (gündüz), baca dumanı, gece ormanda parlayan gözler
@@ -2955,6 +3101,8 @@ const Castle = (() => {
     ...tilesOf('W').map(([x, y]) => ({ x: x * T + 8, y: y * T + 22, r: 30, a: 0.55, col: '150,180,255', glow: 0.12, win: true })),
     ...cauldrons.map(k => ({ x: k.X + 8, y: k.Y + 6, r: 26, a: 0.6, col: k.col === '#7ae07a' ? '120,230,120' : k.col === '#c07ae0' ? '200,130,240' : k.col === '#f0a040' ? '250,170,70' : '110,200,250', glow: 0.18, flick: 0.6 })),
     ...(fountain ? [{ x: fountain.x, y: fountain.y, r: 34, a: 0.6, col: '150,210,255', glow: 0.12 }] : []),
+    ...BOATS.map(([x, y]) => ({ x: x + 13, y: y + 4, r: 22, a: 0.6, col: '255,200,120', glow: 0.14, flick: 0.5 })),
+    { x: RUNE[0], y: RUNE[1] - 5, r: 22, a: 0.5, col: '120,220,255', glow: 0.14 },
     ...fireplaces.map(([x, y]) => ({ x: x * T + 8, y: y * T + 18, r: 44, a: 0.85, col: '255,150,70', glow: 0.2, flick: 1.4 })),
     ...flames.map(([x, y, k]) => ({ x: x * T + 8, y: y * T + 4, r: k === 'Y' ? 34 : 40, a: 0.8, col: '255,200,120', glow: 0.16, flick: 0.7 })),
   ];
