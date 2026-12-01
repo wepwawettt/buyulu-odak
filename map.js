@@ -177,10 +177,13 @@ const Castle = (() => {
     return STAIR.cols[STAIR.from] + (STAIR.cols[STAIR.to] - STAIR.cols[STAIR.from]) * e;
   };
   const stairFixed = () => STAIR.k >= 1;
+  // Kış Şenliği'nde Büyük Salon'daki iki süslü ağaç (HALL_TREES) geçilmez
+  function winterTree(x, y) { return (x === 12 || x === 22) && y === 4 && typeof Events !== 'undefined' && Events.active() === 'kis'; }
   function walkable(x, y) {
     const ch = at(x, y);
     if (ch === 'v') return stairFixed() && y >= 4 && y <= 6 && (x === STAIR.cols[STAIR.to] || x === STAIR.cols[STAIR.to] + 1);
     if (LOCKS[ch]) return LOCKS[ch].open(); // sınıfı gelene kadar kilitli
+    if (winterTree(x, y)) return false; // Kış Şenliği'nde salondaki süslü ağaçlar
     return !SOLID.has(ch);
   }
 
@@ -1254,6 +1257,26 @@ const Castle = (() => {
       }
       px(c, fx - 2, fy - 6, 4, 4, '#4a4450'); px(c, fx - 1, fy - 7, 2, 5, '#b8b0ba'); px(c, fx - 1, fy - 7, 1, 1, '#e8e0ea'); // fıskiye
     }
+    // Kış Şenliği: bahçe ve avlu karla kaplanır. Açık yeşiller kar, orta yeşiller gölgeli kar olur, koyu yeşiller
+    // (ağaç diplerindeki gölgeler, ot uçları) karın arasından görünür; göl ve çeşme donar, tarlanın toprağına kar serpilir.
+    if (Events.active() === 'kis') {
+      const snowImg = c.getImageData(0, 0, BW, BH), sd = snowImg.data;
+      for (let yy = 0; yy < BH; yy++) for (let xx = 0; xx < BW; xx++) {
+        const tx = Math.floor(xx / T), ty = Math.floor(yy / T) - NORTH;
+        if (!(ty >= 21 || (tx >= 10 && tx <= 22 && ty >= 13 && ty <= 19))) continue;
+        const k = (yy * BW + xx) * 4, r = sd[k], g = sd[k + 1], b = sd[k + 2], L = 0.3 * r + 0.59 * g + 0.11 * b, h = hash(xx, yy);
+        let col = null;
+        if (b > r + 30 && b > g + 5) col = L > 110 ? (h > 0.97 ? [138, 166, 196] : [219, 233, 245]) : [169, 195, 218]; // buz
+        else if (g > r + 6 && g >= b) {
+          if (at(tx, ty) === 'I') col = L > 105 ? [208, 220, 236] : [190, 204, 224]; // sahada biraz mavimsi kar: beyaz çizgiler görünsün
+          else if (L > 105) col = h > 0.5 ? [238, 243, 250] : [226, 234, 244];
+          else if (L > 72) col = [196, 208, 226];
+          else col = [r * 0.75 + 58 * 0.25, g * 0.75 + 68 * 0.25, b * 0.75 + 88 * 0.25]; // karın arasındaki koyu yeşil
+        } else if ('~4'.includes(at(tx, ty)) && r > g && g > b && r - b > 30 && h > 0.45) col = [230, 237, 246]; // tarlada kar
+        if (col) { sd[k] = col[0]; sd[k + 1] = col[1]; sd[k + 2] = col[2]; }
+      }
+      c.putImageData(snowImg, 0, 0);
+    }
     // Renkleri yumuşat: her pikseli kendi parlaklığına doğru çek; en doygun (neon) renkler en çok yumuşar
     const soft = c.getImageData(0, 0, BW, BH), sd = soft.data;
     for (let k = 0; k < sd.length; k += 4) {
@@ -1578,6 +1601,7 @@ const Castle = (() => {
     if (scope && nearTile(scope)) return { fn: lookScope, d: tileDist(scope) };
     if (nearTile(DOCK, 16)) return { fn: startFishing, d: tileDist(DOCK) };
     if (nearTile(PLOT, 24)) return { fn: tendPlot, d: 0 };
+    if (Events.active() === 'kis' && Math.hypot(player.x - ADVENT[0] * T - 16, player.y - ADVENT[1] * T - 26) < 22) return { fn: openAdvent, d: adventState().open.includes(new Date().getDate()) ? 10 : 0 };
     if (nearTile(PORTAL, 22)) return { fn: enterArena, d: 0 };
     // Bekleyen etkinlik varsa yakındaki NPC'den önce gelir (d: 0)
     if (nearTile(bigBall, 24)) return { fn: gazeBall, d: data.ballDay === todayKey() ? tileDist(bigBall) : 0 };
@@ -2045,6 +2069,76 @@ const Castle = (() => {
     }
   }
 
+  // ---------- Kış Şenliği ----------
+  // Bahçede kardan adamlar, Büyük Salon'da iki süslü ağaç (şenlik boyunca geçilmez), salon kapısının yanında kış takvimi.
+  const SNOWMEN = [[13, 22, 0], [34, 22, 1], [44, 25, 2]];
+  const HALL_TREES = [[12, 4], [22, 4]];
+  const ADVENT = [19, 9]; // takvim panosu: koridor duvarında, Büyük Salon kapısının sağında (iki karo)
+  function drawWinter() {
+    if (Events.active() !== 'kis') return;
+    for (const [x, y, k] of SNOWMEN) {
+      const X = Math.round(x * T + 8 - cam.x), Y = Math.round(y * T + 14 - cam.y);
+      if (X < -12 || X > VW + 12 || Y < -4 || Y > VH + 24) continue;
+      const L = '#5a6478', scarf = ['#c83a3a', '#3a6ac8', '#3a9a5a'][k];
+      px(ctx, X - 6, Y, 12, 2, 'rgba(60,70,100,0.25)');
+      px(ctx, X - 5, Y - 8, 10, 8, L); px(ctx, X - 4, Y - 7, 8, 7, '#f4f8ff'); px(ctx, X + 2, Y - 6, 2, 5, '#d0dcea'); // alt top
+      px(ctx, X - 4, Y - 14, 8, 7, L); px(ctx, X - 3, Y - 13, 6, 6, '#f8fbff'); px(ctx, X + 1, Y - 12, 2, 4, '#d8e2ee'); // baş
+      px(ctx, X - 2, Y - 11, 1, 1, '#2a2632'); px(ctx, X + 1, Y - 11, 1, 1, '#2a2632'); px(ctx, X, Y - 10, 3, 1, '#f08a3a'); // gözler, havuç burun
+      px(ctx, X - 3, Y - 8, 7, 2, scarf); px(ctx, X + 2, Y - 7, 2, 4, scarf); // atkı
+      px(ctx, X, Y - 5, 1, 1, '#2a2632'); px(ctx, X, Y - 3, 1, 1, '#2a2632'); // düğmeler
+      px(ctx, X - 4, Y - 18, 8, 1, '#2a2632'); px(ctx, X - 2, Y - 22, 4, 4, '#2a2632'); px(ctx, X - 2, Y - 19, 4, 1, scarf); // şapka
+      for (let i = 0; i < 4; i++) { px(ctx, X - 6 - i, Y - 6 - (i >> 1), 1, 1, '#6a4a32'); px(ctx, X + 5 + i, Y - 6 - (i >> 1), 1, 1, '#6a4a32'); } // dal kollar
+    }
+    for (const [x, y] of HALL_TREES) { // salonun başında süslü ağaçlar (ışıkları drawHallFest'te)
+      const X = x * T - cam.x, Y = y * T - cam.y;
+      if (X < -T || X > VW || Y < -2 * T || Y > VH + T) continue;
+      px(ctx, X + 5, Y + 12, 6, 4, '#8a3a2a'); px(ctx, X + 5, Y + 12, 6, 1, '#c9a24a'); // saksı
+      px(ctx, X + 7, Y + 9, 2, 3, '#4a3424');
+      for (let k = 0; k < 4; k++) { // dört kat dal
+        const top = Y - 17 + k * 6, wdt = 3 + k * 2;
+        for (let r = 0; r < 7; r++) {
+          const half = Math.min(wdt, 1 + Math.floor(r * wdt / 5));
+          px(ctx, X + 8 - half - 1, top + r, half * 2 + 2, 1, '#102018');
+          px(ctx, X + 8 - half, top + r, half * 2, 1, r < 2 ? '#3e7a4a' : '#2a5a3a');
+          px(ctx, X + 8 - half, top + r, Math.max(1, half - 1), 1, '#4e8a58');
+        }
+      }
+      [[5, -6, '#c83a3a'], [11, -3, '#e3b23c'], [4, 2, '#3a6ac8'], [10, 5, '#c83a3a'], [8, -11, '#e3b23c']].forEach(([dx, dy, col]) => px(ctx, X + dx, Y + dy, 2, 2, col)); // süs topları
+      px(ctx, X + 2, Y + 13, 3, 3, '#3a6ac8'); px(ctx, X + 3, Y + 13, 1, 3, '#e3b23c'); px(ctx, X + 11, Y + 14, 3, 2, '#c83a3a'); // altta hediyeler
+    }
+    { // kış takvimi: 31 küçük pencereli ahşap pano
+      const X = ADVENT[0] * T - cam.x, Y = ADVENT[1] * T - cam.y;
+      if (X > -2 * T && X < VW && Y > -T && Y < VH) {
+        const A = adventState(), d = new Date().getDate();
+        px(ctx, X + 3, Y, 26, 16, '#3a2418'); px(ctx, X + 4, Y + 1, 24, 14, '#7a5032'); px(ctx, X + 4, Y + 1, 24, 1, '#9a6a44');
+        px(ctx, X + 14, Y - 2, 4, 3, '#c83a3a'); px(ctx, X + 12, Y - 1, 2, 2, '#c83a3a'); px(ctx, X + 18, Y - 1, 2, 2, '#c83a3a'); // fiyonk
+        for (let i = 1; i <= 31; i++) {
+          const cx = X + 5 + ((i - 1) % 8) * 3, cy = Y + 3 + Math.floor((i - 1) / 8) * 3;
+          const col = A.open.includes(i) ? '#e3b23c' : i === d ? (Math.sin(t * 5) > 0 ? '#ffffff' : '#e05a5a') : i < d ? '#4a3424' : '#c8a070';
+          px(ctx, cx, cy, 2, 2, col);
+        }
+      }
+    }
+  }
+  function adventState() {
+    const y = new Date().getFullYear();
+    if (data.advent?.y !== y) data.advent = { y, open: [] };
+    return data.advent;
+  }
+  // Her gün: odd günler +2 altın, çift günler +1 kar tanesi, haftanın her 7. günü +2 kar tanesi; 24'ü +10, 31'i +15 altın
+  const adventReward = d => (d === 31 ? { coins: 15 } : d === 24 ? { coins: 10 } : d % 7 === 0 ? { flakes: 2 } : d % 2 ? { coins: 2 } : { flakes: 1 });
+  function openAdvent() {
+    const at0 = { x: ADVENT[0] * T + 16, y: ADVENT[1] * T }, d = new Date().getDate(), A = adventState();
+    if (A.open.includes(d)) return say('Kış takvimi', `Bugünün penceresi açık (${A.open.length}/31). Yarın yine gel!`, at0, 4);
+    if (!today().pomos) return say('Kış takvimi', `${d} Aralık penceresini açmak için bugün bir odak oturumu bitir.`, at0, 5);
+    const r = adventReward(d);
+    A.open.push(d);
+    if (r.coins) data.coins += r.coins;
+    if (r.flakes) Events.bonus(r.flakes);
+    save(); render();
+    say('Kış takvimi', `${d}. pencere: ${r.coins ? `+${r.coins} altın` : `+${r.flakes} kar tanesi`}!${d === 24 || d === 31 ? ' Büyük ödül!' : ''} (${A.open.length}/31)`, at0, 6);
+  }
+
   // Asa Arenası (arena.js): kale tuvalini devralır; bitince sonucu buraya bildirir.
   // Beta süresince mola hakkı istemez ve harcamaz (odak sırasında yine kapalı); false yapınca diğer etkinlikler gibi hakla oynanır.
   const ARENA_BETA = true;
@@ -2165,13 +2259,24 @@ const Castle = (() => {
 
   // ===== Göl süsleri: sandallar, ara sıra dev ahtapot, ay yansıması =====
   function drawLake() {
+    const frozen = Events.active() === 'kis';
     const boat = (wx, wy, p) => {
-      const X = Math.round(wx - cam.x), Y = Math.round(wy - cam.y + Math.sin(t * 1.6 + p) * 1);
+      const X = Math.round(wx - cam.x), Y = Math.round(wy - cam.y + (frozen ? 0 : Math.sin(t * 1.6 + p) * 1));
       if (X < -20 || X > VW + 4 || Y < -10 || Y > VH + 10) return;
       px(ctx, X, Y + 3, 14, 3, '#7a5236'); px(ctx, X + 1, Y + 6, 12, 1, '#5a3a24'); px(ctx, X + 1, Y + 3, 12, 1, '#a07454');
       px(ctx, X + 10, Y - 4, 1, 7, '#5a4a3a'); px(ctx, X + 9, Y - 6, 3, 3, '#ffd46b');
     };
     boat(8 * T + 2, 26 * T + 4, 0); boat(2 * T + 2, 27 * T + 8, 2);
+    if (frozen) { // buzda kayan ışıltılar
+      for (const [x, y] of lakeTiles) {
+        if (hash(x + Math.floor(t * 0.8), y) < 0.85) continue;
+        const X = x * T - cam.x, Y = y * T - cam.y;
+        if (X < -T || X > VW || Y < -T || Y > VH) continue;
+        const sx = X + 3 + Math.floor(hash(y, x) * 9), sy = Y + 4 + Math.floor(hash(x, y) * 8);
+        px(ctx, sx, sy, 1, 1, '#ffffff'); px(ctx, sx - 1, sy, 3, 1, 'rgba(255,255,255,0.5)');
+      }
+      return;
+    }
     for (let i = 0; i < 3; i++) { // suya düşen damlaların halkaları
       const cyc = Math.floor(t / 3 + i * 0.33), k = (t / 3 + i * 0.33) % 1, lt = lakeTiles[Math.floor(hash(cyc, i + 11) * lakeTiles.length)];
       const X = Math.round(lt[0] * T + 8 - cam.x), Y = Math.round(lt[1] * T + 8 - cam.y), r = 1 + k * 5;
@@ -2724,7 +2829,7 @@ const Castle = (() => {
   // Etkinlik süsleri: avludaki ağaçlarda ışıklar, avluya kar (kış) ya da pembe yaprak (bahar) yağar
   const FEST_TREES = [...tilesOf('t'), ...tilesOf('*'), ...tilesOf('^')];
   const FEST = {
-    kis: { lights: ['#ff6a6a', '#ffd46b', '#7ad0ff', '#9aff8a'], star: true, fall: '#f4f8ff', n: 70, speed: 10 },
+    kis: { lights: ['#ff6a6a', '#ffd46b', '#7ad0ff', '#9aff8a'], star: true, fall: '#f4f8ff', n: 70, speed: 10, grounds: 170 },
     bahar: { lights: ['#ffb0d0', '#fff0a0', '#ffffff', '#f080b0'], fall: '#ffb0d0', n: 40, speed: 6 },
     cadi: { lights: ['#ff9a3c', '#b070ff', '#9aff6a', '#ff9a3c'], lantern: true },
   };
@@ -2746,12 +2851,43 @@ const Castle = (() => {
         if (Math.sin(t * 6 + x) > -0.5) { px(ctx, X + 11, Y + 12, 1, 1, '#ffe08a'); px(ctx, X + 14, Y + 12, 1, 1, '#ffe08a'); px(ctx, X + 12, Y + 14, 2, 1, '#ffe08a'); }
       }
     }
+    if (Events.active() === 'kis') drawHallFest();
     if (!F.fall) return;
-    const x0 = 10 * T, y0 = 13 * T, w = 13 * T, h = 7 * T; // avlu
-    for (let i = 0; i < F.n; i++) {
-      const sx = x0 + ((hash(i, 3) * w + Math.sin(t * 0.8 + i) * 4) % w), sy = y0 + ((hash(i, 7) * h + t * (F.speed + hash(i, 5) * 8)) % h);
-      const X = Math.round(sx - cam.x), Y = Math.round(sy - cam.y);
-      if (X >= 0 && X < VW && Y >= 0 && Y < VH) px(ctx, X, Y, 1, 1, F.fall);
+    const fall = (x0, y0, w, h, n, seed) => {
+      for (let i = 0; i < n; i++) {
+        const sx = x0 + ((hash(i, 3 + seed) * w + Math.sin(t * 0.8 + i) * 4) % w), sy = y0 + ((hash(i, 7 + seed) * h + t * (F.speed + hash(i, 5) * 8)) % h);
+        const X = Math.round(sx - cam.x), Y = Math.round(sy - cam.y);
+        if (X >= 0 && X < VW && Y >= 0 && Y < VH) px(ctx, X, Y, i % 5 ? 1 : 2, 1, F.fall);
+      }
+    };
+    fall(10 * T, 13 * T, 13 * T, 7 * T, F.n, 0); // avlu
+    if (F.grounds) fall(0, 21 * T, MW * T, 10 * T, F.grounds, 20); // bahçe
+  }
+  // Kış Şenliği'nde Büyük Salon: ağaçların ışıkları, tavandan süzülen kar ve çelenk (ışıklandırmanın üstüne)
+  function drawHallFest() {
+    const hx = 11 * T - cam.x, hy = 2 * T - cam.y;
+    if (hx > VW || hx + 13 * T < 0 || hy > VH + T || hy + 8 * T < -T) return;
+    for (let i = 0; i < 40; i++) { // büyülü tavandan kar
+      const sx = 11 * T + hash(i, 61) * 13 * T + Math.sin(t * 0.7 + i) * 3, sy = 1.2 * T + ((hash(i, 67) * 7.6 * T + t * (6 + hash(i, 71) * 5)) % (7.6 * T));
+      const X = Math.round(sx - cam.x), Y = Math.round(sy - cam.y), fade = 1 - (sy - 1.2 * T) / (7.6 * T);
+      if (X < 0 || X >= VW || Y < 0 || Y >= VH) continue;
+      ctx.globalAlpha = 0.35 + 0.65 * fade; px(ctx, X, Y, 1, 1, '#ffffff');
+    }
+    ctx.globalAlpha = 1;
+    for (let x = 0; x < 13 * T; x++) { // tavanın kenarında sarkan çelenk, aralarda kırmızı fiyonk ve yanıp sönen ışıklar
+      const X = Math.round(hx + x), Y = Math.round(hy - 2 + Math.abs(Math.sin(x / 26 * Math.PI)) * 5);
+      if (X < 0 || X >= VW) continue;
+      px(ctx, X, Y, 1, 2, x % 3 ? '#2e6a3a' : '#3e8a4a');
+      if (x % 26 === 13 && Math.sin(t * 3 + x) > -0.2) px(ctx, X, Y + 2, 1, 1, ['#ff6a6a', '#ffd46b', '#7ad0ff'][(x / 26 | 0) % 3]);
+      if (x % 52 === 0) { px(ctx, X - 2, Y - 1, 2, 2, '#c83a3a'); px(ctx, X + 1, Y - 1, 2, 2, '#c83a3a'); px(ctx, X, Y, 1, 3, '#a02a2a'); }
+    }
+    for (const [x, y] of HALL_TREES) { // ağaç ışıkları ve tepe yıldızı
+      const X = x * T - cam.x, Y = y * T - cam.y;
+      [[5, -6], [10, -10], [4, -1], [12, -3], [8, -15], [7, 3], [11, 4], [3, 5]].forEach(([dx, dy], i) => {
+        if (Math.sin(t * 3 + i * 1.9 + x) > -0.2) px(ctx, X + dx, Y + dy, 1, 1, ['#ff6a6a', '#ffd46b', '#7ad0ff', '#9aff8a'][(i + x) % 4]);
+      });
+      px(ctx, X + 7, Y - 22, 2, 4, '#ffe890'); px(ctx, X + 6, Y - 21, 4, 2, '#ffe890');
+      if (Math.sin(t * 4 + x) > 0) { px(ctx, X + 5, Y - 23, 1, 1, '#fff6c0'); px(ctx, X + 10, Y - 19, 1, 1, '#fff6c0'); }
     }
   }
 
@@ -2788,7 +2924,7 @@ const Castle = (() => {
     drawDynamic();
     updatePet();
     const petActor = { kind: 'pet', x: petFollow.x, y: petFollow.y - 0.5 }; // aynı hizadaysa oyuncunun arkasında
-    drawLake(); drawGrounds(); drawPlot(); drawRooms(); drawPetals(); drawMagicGarden(); drawGlasses(); drawRings(); drawBalls(); drawOwlHearts(); drawHunt(); drawTrophies();
+    drawLake(); drawGrounds(); drawPlot(); drawWinter(); drawRooms(); drawPetals(); drawMagicGarden(); drawGlasses(); drawRings(); drawBalls(); drawOwlHearts(); drawHunt(); drawTrophies();
     const actors = [...NPCS.filter(n => !FREE_FLYERS.has(n.kind)), player, petActor, ...othersMap.values(), ...roamers].sort((a, b) => a.y - b.y);
     for (const a of actors) drawActor(a);
     if (player.seated && Math.sin(t * 5) > 0.3) px(ctx, Math.round(player.x - cam.x + 5), Math.round(player.y - cam.y - 2), 1, 1, '#ffe9a0');

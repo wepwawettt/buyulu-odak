@@ -27,7 +27,7 @@ const Events = (() => {
         { n: 24, kind: 'theme', id: 'cadikule', name: 'Cadı Kulesi oda teması' },
       ] },
     { id: 'kis', name: 'Kış Şenliği', icon: '❄', unit: 'kar tanesi', m: 12, d0: 1, d1: 31,
-      desc: 'Kalenin avlusuna kar yağar, ağaçlar ışıl ışıl yanar.',
+      desc: 'Kale karla kaplanır, göl donar, bahçede kardan adamlar belirir; Büyük Salon süslenir. Her gün bir oturum bitirip salon kapısındaki kış takviminden bir pencere aç.',
       goals: [
         { n: 8, kind: 'item', id: 'snowman', name: 'Kardan Adam' },
         { n: 20, kind: 'outfit', id: 'ayaz', name: 'Ayaz Cübbesi' },
@@ -73,6 +73,15 @@ const Events = (() => {
     const s = state(ev);
     s.n++;
     for (const g of ev.goals) if (s.n === g.n) grant(ev, g);
+    renderChip();
+  }
+
+  // Etkinlikten fazladan sembol (ör. kış takvimi); ödül eşiklerini de kontrol eder
+  function bonus(k) {
+    const ev = current();
+    if (!ev) return;
+    const s = state(ev);
+    for (let i = 0; i < k; i++) { s.n++; for (const g of ev.goals) if (s.n === g.n) grant(ev, g); }
     renderChip();
   }
 
@@ -146,5 +155,5 @@ const Events = (() => {
   // Kale süsleri için (map.js)
   const active = () => current()?.id || null;
 
-  return { onSession, render, init, active, of };
+  return { onSession, render, init, active, of, bonus };
 })();

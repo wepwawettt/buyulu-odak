@@ -107,6 +107,7 @@ const Scene = (() => {
   };
   let skyKey = '';
   let view = 'kale';   // pencere manzarası (dükkandan): kale | gol | orman | dag | deniz
+  let fest = null;     // sürmekte olan etkinlik (Kış Şenliği'nde oda süslenir)
   let books = 0, bookGlows = []; // kitaplıktaki kitap sayısı (her 2 saat odak = 1 kitap) ve ışıldayan kitapların yeri
 
   // Oda temaları (dükkandan alınır): duvar deseni ve renkleri, zemin. b: üç tuğla/tahta tonu, hl: üst kenar
@@ -506,6 +507,35 @@ const Scene = (() => {
       ctx.globalAlpha = 1; px(ctx, lx, ly, 2, 1, '#fff8d0');
     }
     for (const [x, y] of bookGlows) if (Math.sin(t * 3 + x) > 0.4) { px(ctx, x, y - 1, 1, 1, '#e8dcff'); px(ctx, x - 1, y - 2, 1, 1, '#b8a8ff'); }
+  }
+
+  // Kış Şenliği: duvarın üstünde ışıklı çelenk, sağ köşede süslü küçük ağaç ve dibinde hediyeler
+  function drawFestRoom() {
+    if (fest !== 'kis') return;
+    const LIGHTS = ['#ff6a6a', '#ffd46b', '#7ad0ff', '#9aff8a'];
+    for (let x = 0; x < W; x++) {
+      const y = 1 + Math.round(Math.abs(Math.sin(x / 20 * Math.PI)) * 4);
+      px(ctx, x, y, 1, 2, x % 3 ? '#2e6a3a' : '#3e8a4a');
+      if (x % 20 === 10 && Math.sin(t * 3 + x) > -0.2) px(ctx, x, y + 2, 1, 2, LIGHTS[(x / 20 | 0) % 4]);
+      if (x % 40 === 0) { px(ctx, x - 2, y - 1, 2, 2, '#c83a3a'); px(ctx, x + 1, y - 1, 2, 2, '#c83a3a'); px(ctx, x, y, 1, 3, '#a02a2a'); }
+    }
+    const X = 150, B = 112; // ağacın ortası ve dibi
+    px(ctx, X - 3, B - 5, 6, 5, '#8a3a2a'); px(ctx, X - 3, B - 5, 6, 1, '#c9a24a'); px(ctx, X - 1, B - 8, 2, 3, '#4a3424');
+    for (let k = 0; k < 4; k++) {
+      const top = B - 34 + k * 6, wdt = 2 + k * 2;
+      for (let r = 0; r < 7; r++) {
+        const half = Math.min(wdt, 1 + Math.floor(r * wdt / 5));
+        px(ctx, X - half - 1, top + r, half * 2 + 2, 1, '#102018');
+        px(ctx, X - half, top + r, half * 2, 1, r < 2 ? '#3e7a4a' : '#2a5a3a');
+        px(ctx, X - half, top + r, Math.max(1, half - 1), 1, '#4e8a58');
+      }
+    }
+    [[-3, -24, '#c83a3a'], [3, -19, '#e3b23c'], [-5, -14, '#3a6ac8'], [4, -11, '#c83a3a']].forEach(([dx, dy, col]) => px(ctx, X + dx, B + dy, 2, 2, col));
+    [[-2, -28], [2, -22], [-4, -17], [5, -15], [0, -12], [-6, -10]].forEach(([dx, dy], i) => {
+      if (Math.sin(t * 3 + i * 1.9) > -0.2) px(ctx, X + dx, B + dy, 1, 1, LIGHTS[i % 4]);
+    });
+    px(ctx, X - 1, B - 38, 2, 4, '#ffe890'); px(ctx, X - 2, B - 37, 4, 2, '#ffe890'); // yıldız
+    px(ctx, X - 9, B - 4, 5, 4, '#3a6ac8'); px(ctx, X - 7, B - 4, 1, 4, '#e3b23c'); px(ctx, X + 4, B - 3, 4, 3, '#c83a3a'); px(ctx, X + 5, B - 3, 1, 3, '#e3b23c'); // hediyeler
   }
 
   function drawStars() {
@@ -1168,6 +1198,7 @@ const Scene = (() => {
       ctx.drawImage(bg, 0, 0);
       drawStars();
       drawRoomFx();
+      drawFestRoom();
       if (skyKey.endsWith('winter')) drawSnow();
       CANDLES.forEach(drawCandle);
       drawItems('back');
@@ -1224,6 +1255,7 @@ const Scene = (() => {
       out.getContext('2d').drawImage(full, WIN.x - 2, WIN.y - 2, 38, 54, 0, 0, 38, 54);
       return out.toDataURL();
     },
+    setFest(id) { fest = id; },
     setBrew(b) { brew = b; },
     setPet(p) { pet = p; },
     setChart(v) { if (v !== chart) { chart = v; buildBg(); } }, // 5. sınıf ödülü: duvarda yıldız haritası

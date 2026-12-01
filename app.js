@@ -399,6 +399,7 @@ function render() {
 
   Scene.setState(mode === 'focus' ? (running ? 'focus' : 'idle') : 'break');
   Scene.setBooks(Math.floor(totalFocusSec() / 7200)); // kitaplık: her 2 saat odak bir kitap
+  Scene.setFest(Events.active()); // etkinlik süsleri (Kış Şenliği'nde oda)
   Scene.setPet(Pet.info());
 }
 
