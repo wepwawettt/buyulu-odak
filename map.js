@@ -122,7 +122,7 @@ const Castle = (() => {
   fill(15, 20, 17, 20, 'D');
   // Kıvrımlı toprak patikalar: kapıdan göle, tarlaya, kulübeye ve sahaya
   put([[16, 21], [16, 22], [16, 23], [15, 23], [14, 23], [13, 23], [12, 24], [11, 24], [10, 24], [9, 24], [8, 24], [7, 24],
-    [17, 23], [18, 23], [19, 23], [20, 24], [16, 24], [23, 25], [23, 26], [23, 27], [22, 27], [21, 27]], '_');
+    [17, 23], [18, 23], [19, 23], [20, 23], [20, 24], [16, 24], [12, 23], [23, 25], [23, 26], [23, 27], [22, 27], [21, 27]], '_');
   fill(21, 24, 37, 24, '_');
   // Yuvarlak göl, iskele, nilüferler ve sazlar
   for (const [y, x0, x1] of [[24, 3, 6], [25, 2, 9], [26, 2, 9], [27, 2, 9], [28, 3, 8]]) fill(x0, y, x1, y, 'b');
@@ -2103,7 +2103,7 @@ const Castle = (() => {
       px(ctx, X - 2, Y - 11, 1, 1, '#2a2632'); px(ctx, X + 1, Y - 11, 1, 1, '#2a2632'); px(ctx, X, Y - 10, 3, 1, '#f08a3a'); // gözler, havuç burun
       px(ctx, X - 3, Y - 8, 7, 2, scarf); px(ctx, X + 2, Y - 7, 2, 4, scarf); // atkı
       px(ctx, X, Y - 5, 1, 1, '#2a2632'); px(ctx, X, Y - 3, 1, 1, '#2a2632'); // düğmeler
-      px(ctx, X - 4, Y - 18, 8, 1, '#2a2632'); px(ctx, X - 2, Y - 22, 4, 4, '#2a2632'); px(ctx, X - 2, Y - 19, 4, 1, scarf); // şapka
+      px(ctx, X - 4, Y - 15, 8, 1, '#2a2632'); px(ctx, X - 2, Y - 19, 4, 4, '#2a2632'); px(ctx, X - 2, Y - 16, 4, 1, scarf); // şapka (başın tam üstünde)
       for (let i = 0; i < 4; i++) { px(ctx, X - 6 - i, Y - 6 - (i >> 1), 1, 1, '#6a4a32'); px(ctx, X + 5 + i, Y - 6 - (i >> 1), 1, 1, '#6a4a32'); } // dal kollar
     }
     for (const [x, y] of HALL_TREES) { // salonun başında süslü ağaçlar (ışıkları drawHallFest'te)
@@ -2363,9 +2363,9 @@ const Castle = (() => {
         px(ctx, x - 4, y - 1, 8, 2, 'rgba(40,60,90,0.25)');
         drawWizard(ctx, s.look, x, y, dir, 0);
         px(ctx, x - 3, y, 2, 1, '#c8d4e0'); px(ctx, x + 1, y, 2, 1, '#c8d4e0'); // patenler
-        const wave = Math.round(Math.sin(t * 8 + s.o));
-        if (dir === 'left' || dir === 'right') px(ctx, dir === 'left' ? x + 3 : x - 6, y - 7 + wave, 4, 1, s.scarf); // arkada uçuşan atkı
-        else px(ctx, x - 3, y - 7, 6, 1, s.scarf);
+        const wave = Math.round(Math.sin(t * 8 + s.o)); // atkı boyunda (gövdenin ilk satırı), ucu arkada uçuşur
+        if (dir === 'left' || dir === 'right') { px(ctx, x - 2, y - 4, 4, 1, s.scarf); px(ctx, dir === 'left' ? x + 2 : x - 6, y - 4 + wave, 4, 1, s.scarf); }
+        else { px(ctx, x - 3, y - 4, 6, 1, s.scarf); if (dir === 'down') px(ctx, x + 1, y - 3, 2, 2, s.scarf); }
       };
       sk.filter(k => k.y + cam.y < RUNE[1]).forEach(skater);
       drawRune(dark, true);
