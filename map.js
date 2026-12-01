@@ -158,9 +158,13 @@ const Castle = (() => {
   fill(43, 23, 47, 26, 'g'); fill(44, 27, 46, 27, 'g');        // açıklık
   fill(38, 24, 45, 24, '_');                                   // yol ormana girer, kemerin önünde biter
   put([[45, 23]], '9'); put([[44, 23], [46, 23]], 'l'); put([[43, 23], [47, 23]], 'e');
-  put([[43, 26], [47, 26]], '^'); put([[44, 26], [46, 25], [45, 27]], 'f');
+  // Düello köşkü: açıklık doğuya ve güneye genişler. '0' Hoca Corvin'in taş köşkü (3x2), '1' asa vitrini,
+  // '2' düello tahtası, '3' antrenman kuklası (hepsi drawCamp/CAMP_PROPS ile çizilir)
+  fill(46, 24, 49, 24, 'g'); fill(44, 25, 49, 28, 'g');
+  fill(47, 24, 49, 25, '0'); put([[46, 26]], '1'); put([[43, 25]], '2'); put([[48, 27]], '3');
+  put([[49, 27]], '^'); put([[44, 26], [45, 27], [44, 28], [47, 28]], 'f');
 
-  const SOLID = new Set(['4', '9', '@', '[', '5', '6', '7', '!', '?', '|', '(', '$', '=', '&', '+', '*', '^', 'E', 'R', 'b', 'M', 'N', 'C', 'Z', '#', 'W', 'P', 'i', 'V', 'G', 'S', 'B', 'd', 'T', 'H', 'h', 'w', 'F', 't', 'o', 'c', 'J', 'L', 'm', 'K', 'Y', 'A', 'n', 'x', 'z', 'e', 'l', 'X', 'O']);
+  const SOLID = new Set(['0', '1', '2', '3', '4', '9', '@', '[', '5', '6', '7', '!', '?', '|', '(', '$', '=', '&', '+', '*', '^', 'E', 'R', 'b', 'M', 'N', 'C', 'Z', '#', 'W', 'P', 'i', 'V', 'G', 'S', 'B', 'd', 'T', 'H', 'h', 'w', 'F', 't', 'o', 'c', 'J', 'L', 'm', 'K', 'Y', 'A', 'n', 'x', 'z', 'e', 'l', 'X', 'O']);
   const LOCKS = { Q: { name: 'Gözlemevi', open: () => Levels.observatory(), lv: () => Levels.OBSERVATORY },
     U: { name: 'Gizli Kütüphane', open: () => Levels.library(), lv: () => Levels.LIBRARY } };
   const isWall = ch => ch === '#' || ch === 'W' || ch === 'P' || ch === 'i' || ch === 'V';
@@ -529,7 +533,7 @@ const Castle = (() => {
           if (!r(0, 1)) px(c, X, Y + 15, T, 1, '#ecd08a');
           break;
         }
-        case 'g': grass(c, X, Y, x, y); break;
+        case 'g': case '0': case '1': case '2': case '3': grass(c, X, Y, x, y); break; // köşk ve eşyaları dinamik çizilir
         case 'b': case '$': { // göl: ortası derin, kıyısı yumuşak kumlu ve yuvarlak köşeli
           const wet = (dx, dy) => 'b,$'.includes(at(x + dx, y + dy));
           let deep = 0;
@@ -1385,6 +1389,10 @@ const Castle = (() => {
       extra: { H: '#c8c8d0', h: '#e0e0e8', O: '#5a6a8a' }, area: [26, 25, 39, 29], start: [32, 27],
       lines: ['Uçuş sahasına hoş geldin! Süpürgeni sıkı tut.', 'Halkalardan geçen sayı alır; ama önce ödevler!', 'Odak da uçuş gibidir: dengeyi bulunca kolaylaşır.'],
       focus: 'Uçuş molada; şimdi ders zamanı!' },
+    { name: 'Hoca Corvin', look: { house: 'kizil', hair: 'siyah', skin: 2 }, hat: 'hat', beard: true,
+      extra: { H: '#2e2440', h: '#4a3a66', O: '#241c34', C: '#9a7ae0', c: '#6a5aa0', w: '#b8b4c4' }, area: [44, 26, 47, 28], start: [45, 26],
+      lines: ['Asa Arenası\'na hoş geldin! Kemerden geç; sis daralmadan sandıklara koş.', 'İyi bir düellocu önce kaçmayı öğrenir: Boşluk ile atıl!', 'Rüzgâr asası can almaz ama rakibini sisin dışına itebilir.', 'Gölge asasıyla ışınlanırsın, bir an da kalkanın olur.', 'Ortadaki büyük sandıkta hep bir asa saklıdır.', 'Vitrindeki asalara bak; her birinin bir huyu var.', 'Kuklaya bir büyü at da nişanını görelim!'],
+      focus: 'Asalar molada konuşur; şimdi kitap zamanı.' },
     { name: 'Pıtpıt', kind: 'toad', area: [8, 23, 11, 24], start: [9, 24], speed: 22,
       lines: ['Vırak!', '(göle bakıp iç çekiyor)', 'Vıraak… vırak.'], focus: 'Vırak.' },
     { name: 'Madam Velora', look: { house: 'safir', hair: 'gumus', skin: 2 }, hat: 'hat', long: true,
@@ -1620,6 +1628,9 @@ const Castle = (() => {
     if (nearTile(PLOT, 24)) return { fn: tendPlot, d: 0 };
     if (Events.active() === 'kis' && Math.hypot(player.x - ADVENT[0] * T - 16, player.y - ADVENT[1] * T - 26) < 22) return { fn: openAdvent, d: adventState().open.includes(new Date().getDate()) ? 10 : 0 };
     if (nearTile(PORTAL, 22)) return { fn: enterArena, d: 0 };
+    if (nearTile(RACK, 22)) return { fn: readWands, d: tileDist(RACK) };
+    if (nearTile(BOARD, 22)) return { fn: readDuelBoard, d: tileDist(BOARD) };
+    if (nearTile(DUMMY, 30)) return { fn: hitDummy, d: tileDist(DUMMY) };
     // Bekleyen etkinlik varsa yakındaki NPC'den önce gelir (d: 0)
     if (nearTile(bigBall, 24)) return { fn: gazeBall, d: data.ballDay === todayKey() ? tileDist(bigBall) : 0 };
     const pi = perchNear();
@@ -1864,8 +1875,8 @@ const Castle = (() => {
     { id: 'books', cat: 'castle', giver: 'Madam Quillby', where: 'Kütüphane', reward: 2, ask: 'Bir molada kalede kaybolan üç kitabımı bulup getir.', need: 1, count: c => c.books || 0 },
     { id: 'ball', cat: 'castle', giver: 'Madam Velora', where: 'Kehanet Kulesi', reward: 2, ask: 'Bir molada büyük kristal küreye bak.', need: 1, count: c => c.ball || 0 },
     { id: 'pumpkin', cat: 'castle', giver: 'Bahçıvan Hollis', where: 'Kulübenin bahçesi', reward: 2, ask: 'Kulübenin önündeki bahçene git: tohum ek, balkabağını sula ya da hasat et.', need: 1, count: c => c.pumpkin || 0 },
-    { id: 'arena1', cat: 'castle', giver: 'Hoca Swift', where: 'Asa Arenası', reward: 2, ask: "Doğu ormanındaki Asa Arenası'nda bir maç bitir.", need: 1, count: c => c.duel || 0 },
-    { id: 'arena2', cat: 'castle', giver: 'Hoca Swift', where: 'Asa Arenası', reward: 3, ask: "Asa Arenası'nda ilk ikiye gir.", need: 1, count: c => c.duelTop || 0 },
+    { id: 'arena1', cat: 'castle', giver: 'Hoca Corvin', where: 'Asa Arenası', reward: 2, ask: "Doğu ormanındaki Asa Arenası'nda bir maç bitir.", need: 1, count: c => c.duel || 0 },
+    { id: 'arena2', cat: 'castle', giver: 'Hoca Corvin', where: 'Asa Arenası', reward: 3, ask: "Asa Arenası'nda ilk ikiye gir.", need: 1, count: c => c.duelTop || 0 },
     { id: 'brew', cat: 'castle', giver: 'Professor Ashdown', where: 'İksir zindanı', reward: 2, ask: 'Odandaki kazanda bir iksir demlemeye başla.', need: 1, count: c => c.brew || 0 },
     { id: 'gather2', cat: 'castle', giver: 'Professor Bramble', where: 'Sera', reward: 2, ask: 'Kalede parıldayan yerlerden 2 iksir malzemesi topla.', need: 2, count: c => c.gather || 0 },
     { id: 'sky', cat: 'castle', giver: 'Professor Lumen', where: 'Gözlemevi', reward: 2, ask: 'Gözlemevindeki teleskopla yıldızlara bak.', need: 1, count: c => c.sky || 0, ok: () => Levels.observatory() },
@@ -2230,15 +2241,16 @@ const Castle = (() => {
     const at0 = { x: PORTAL[0] * T + 8, y: PORTAL[1] * T - 6 };
     const no = ARENA_BETA ? (focusing() ? 'Asa Arenası molaya kalsın; şimdi odak zamanı!' : null) : canPlay('Asa Arenası');
     if (no) return say('Asa Arenası', no, at0, 4);
+    Sfx.portal();
     keys.clear(); bubble = null; player.path = []; player.pendingTalk = null;
     document.getElementById('mapTags').innerHTML = '';
     document.getElementById('mapBubble').hidden = true;
     document.getElementById('mapHint').hidden = true;
     Arena.start({ ctx, look: data.look, focusing, done: (place, why) => {
       player.dir = 'down';
-      const kept = ARENA_BETA ? '' : ' Hakkın harcanmadı.';
-      if (why === 'focus') return say('Asa Arenası', `Odak başladı, maç yarıda kaldı.${kept}`, player, 5);
-      if (why === 'quit') return say('Asa Arenası', `Maçtan çıktın.${kept}`, player, 4);
+      const kept = ARENA_BETA ? '' : ' Hakkın harcanmadı.', cv = NPCS.find(n => n.name === 'Hoca Corvin') || player;
+      if (why === 'focus') return say(cv.name || 'Asa Arenası', `Odak başladı, maç yarıda kaldı.${kept}`, cv, 5);
+      if (why === 'quit') return say(cv.name || 'Asa Arenası', `Maçtan çıktın.${kept} Hazır olunca yine gel.`, cv, 4);
       data.duelStats ||= { played: 0, wins: 0 };
       data.duelStats.played++;
       bump('duel');
@@ -2246,10 +2258,11 @@ const Castle = (() => {
       let bonus = '';
       if (!ARENA_BETA) bonus = spendTicket(place === 1 ? 'duelDay' : 'duelTry', place === 1 ? 2 : 0, 'günün ilk galibiyeti');
       else if (place === 1 && data.duelDay !== todayKey()) { data.duelDay = todayKey(); data.coins += 2; bonus = ' +2 altın (günün ilk galibiyeti)'; }
-      if (place === 1) data.duelStats.wins++;
+      if (place === 1) { data.duelStats.wins++; data.duelStats.streak = (data.duelStats.streak || 0) + 1; data.duelStats.best = Math.max(data.duelStats.best || 0, data.duelStats.streak); }
+      else data.duelStats.streak = 0;
       save(); render();
-      if (place === 1) say('Asa Arenası', `Kazandın, son ayakta kalan sensin!${bonus}`, player, 6);
-      else say('Asa Arenası', `${place}. oldun. Antrenmandı, borç yok. Bir dahaki sefere!`, player, 5);
+      if (place === 1) say(cv.name || 'Asa Arenası', `Tebrikler, son ayakta kalan sensin!${bonus}`, cv, 6);
+      else say(cv.name || 'Asa Arenası', `${place}. oldun. Antrenmandı, borç yok. Bir dahaki sefere!`, cv, 5);
     } });
   }
   function updateFishing() {
@@ -2527,6 +2540,133 @@ const Castle = (() => {
     });
   }
 
+  // ===== Düello köşkü: Hoca Corvin'in açıklığı (arena kemerinin yanında) =====
+  // Taş köşk (dinamik çizilir, içine girilmez), asa vitrini (dört asanın açıklaması), düello tahtası (maç istatistikleri)
+  // ve antrenman kuklası (molada E ile büyü atılır; ödül yok, sadece eğlence). Vitrin, tahta ve kukla y-sırasına girer.
+  const TENT = tilesOf('0')[0], RACK = tilesOf('1')[0], BOARD = tilesOf('2')[0], DUMMY = tilesOf('3')[0];
+  const WAND_COL = ['#ffb347', '#8ad8ff', '#bff0d0', '#b090f0'];
+  const WAND_INFO = [
+    'Kıvılcım asası: hızlı ve sık atış yapar. Yeni başlayanlar için en iyisi.',
+    'Buz asası: isabet ettiği rakibi bir süre yavaşlatır.',
+    'Rüzgâr asası: can almaz ama rakibi güçlü iter; onu sisin dışına itmek için birebir.',
+    'Gölge asası: Boşluk ile atılmak yerine kısa bir ışınlanma yaparsın ve bir an kalkanın olur.',
+  ];
+  let wandI = 0, dummyHit = -9, bolt = null;
+  function readWands() {
+    say('Asa vitrini', `${WAND_INFO[wandI]} (${wandI + 1}/4, yine bas: sıradaki)`, { x: RACK[0] * T + 8, y: RACK[1] * T - 6 }, 6);
+    wandI = (wandI + 1) % WAND_INFO.length;
+  }
+  function readDuelBoard() {
+    const s = data.duelStats || { played: 0, wins: 0 }, at0 = { x: BOARD[0] * T + 8, y: BOARD[1] * T - 6 };
+    if (!s.played) return say('Düello tahtası', 'Henüz maçın yok. Kemerden geç, ilk düellonu yap!', at0, 5);
+    say('Düello tahtası', `Maç: ${s.played} · Galibiyet: ${s.wins} (%${Math.round(100 * s.wins / s.played)}) · Galibiyet serisi: ${s.streak || 0}, en iyisi ${s.best || 0}`, at0, 6);
+  }
+  function hitDummy() {
+    const at0 = { x: DUMMY[0] * T + 8, y: DUMMY[1] * T - 10 };
+    if (focusing()) return say('Antrenman kuklası', 'Kukla molada bekliyor; şimdi odak zamanı!', at0, 4);
+    if (bolt) return;
+    faceTo(player, { x: DUMMY[0] * T + 8, y: DUMMY[1] * T + 8 });
+    bolt = { t0: t, x0: player.x, y0: player.y - 8, col: WAND_COL[Math.floor(Math.random() * 4)] };
+    Sfx.zap();
+  }
+  function drawCamp() {
+    const X0 = Math.round(TENT[0] * T - cam.x), Y0 = Math.round(TENT[1] * T - cam.y), winter = Events.active() === 'kis';
+    if (X0 > -60 && X0 < VW + 10 && Y0 > -40 && Y0 < VH + 40) { // düello köşkü: taş sütunlar, sivri kemer, arduvaz çatı, sarmaşık
+      const cx = X0 + 24, base = Y0 + 32, K = '#2a2430';
+      px(ctx, X0 + 2, base - 1, 46, 3, 'rgba(30,20,40,0.28)');
+      px(ctx, X0 + 4, Y0 + 4, 40, base - Y0 - 8, '#1c1824'); // içerisi loş
+      px(ctx, cx - 5, Y0 + 9, 10, 13, K); px(ctx, cx - 4, Y0 + 10, 8, 11, '#6a2228'); px(ctx, cx - 4, Y0 + 10, 8, 1, '#a8802a'); // arka duvarda düello sancağı
+      px(ctx, cx - 4, Y0 + 20, 3, 1, '#1c1824'); px(ctx, cx + 1, Y0 + 20, 3, 1, '#1c1824'); px(ctx, cx - 1, Y0 + 21, 2, 1, '#6a2228');
+      for (let k = 0; k < 6; k++) { px(ctx, cx - 3 + k, Y0 + 12 + k, 1, 1, '#c9a24a'); px(ctx, cx + 2 - k, Y0 + 12 + k, 1, 1, '#c9a24a'); } // çapraz asalar
+      for (let r = 0; r < 9; r++) { // sütunların arasında sivri (gotik) kemer
+        const hw = Math.min(15, 2 + Math.floor(r * 1.7)), y = Y0 + 3 + r;
+        px(ctx, X0 + 10, y, cx - hw - X0 - 10, 1, '#7a7482'); px(ctx, cx + hw, y, X0 + 38 - cx - hw, 1, '#6e6878');
+        px(ctx, cx - hw - 1, y, 1, 1, K); px(ctx, cx + hw, y, 1, 1, K);
+      }
+      px(ctx, cx - 1, Y0 + 2, 2, 3, '#a8a2b0'); // kilit taşı
+      for (const x of [X0 + 2, X0 + 38]) { // taş sütunlar
+        px(ctx, x - 1, Y0 + 2, 10, base - Y0 - 6, K);
+        px(ctx, x, Y0 + 3, 8, base - Y0 - 8, '#8a8492'); px(ctx, x, Y0 + 3, 2, base - Y0 - 8, '#a8a2b0'); px(ctx, x + 6, Y0 + 3, 2, base - Y0 - 8, '#625c6c');
+        for (let y = Y0 + 7; y < base - 6; y += 5) px(ctx, x, y, 8, 1, '#6e6878');
+        px(ctx, x - 1, Y0 + 2, 10, 2, '#a8a2b0'); px(ctx, x - 1, base - 7, 10, 2, '#6e6878');
+      }
+      px(ctx, X0, Y0 - 1, 48, 4, K); px(ctx, X0 + 1, Y0, 46, 2, '#9a94a2'); px(ctx, X0 + 1, Y0 + 2, 46, 1, '#6e6878'); // saçak taşı
+      for (let r = 0; r <= 15; r++) { // dik arduvaz çatı
+        const half = Math.round(3 + r * 1.4), y = Y0 - 16 + r;
+        px(ctx, cx - half - 1, y, half * 2 + 2, 1, K);
+        px(ctx, cx - half, y, half * 2, 1, r % 3 === 2 ? '#2e2c3a' : '#3e3c4c');
+        px(ctx, cx - half, y, Math.max(1, Math.round(half * 0.35)), 1, '#56546a');
+        if (winter && r < 7) px(ctx, cx - half + 1, y, Math.max(1, half * 2 - 2), 1, r < 5 ? '#eef3fa' : '#dce6f2');
+      }
+      if (winter) px(ctx, X0 + 1, Y0 - 1, 46, 1, '#eef3fa');
+      px(ctx, cx, Y0 - 22, 1, 7, K); px(ctx, cx - 1, Y0 - 20, 3, 1, K); px(ctx, cx - 1, Y0 - 24, 3, 2, '#8a7a5a'); // demir tepelik
+      px(ctx, X0 + 1, base - 5, 46, 5, K); px(ctx, X0 + 2, base - 4, 44, 2, '#7a7482'); px(ctx, X0 + 2, base - 2, 44, 1, '#5e5866'); // taş basamak
+      px(ctx, cx - 8, base - 3, 16, 3, K); px(ctx, cx - 7, base - 2, 14, 1, '#8a8492'); // giriş basamağı
+      if (winter) px(ctx, X0 + 2, base - 5, 44, 1, '#eef3fa');
+      [[3, 9], [5, 11], [2, 13], [4, 15], [6, 17], [3, 19], [1, 22], [5, 23], [41, 21], [44, 23], [42, 25], [7, 4], [9, 5]].forEach(([dx, dy], i) => { // sarmaşık
+        px(ctx, X0 + dx, Y0 + dy, 2, 2, winter ? '#5a6a5e' : i % 3 ? '#3e6a44' : '#4e7e52');
+      });
+      for (const lx of [X0 + 12, X0 + 35]) { // kemerden sarkan demir fenerler
+        px(ctx, lx, Y0 + 3, 1, 4, K); px(ctx, lx - 1, Y0 + 7, 3, 4, '#2a2420'); px(ctx, lx, Y0 + 8, 1, 2, Math.sin(t * 8 + lx) > -0.5 ? '#ffd46b' : '#e8a84a');
+      }
+    }
+    if (bolt) { // kuklaya giden büyü
+      const k = (t - bolt.t0) / 0.35, tx = DUMMY[0] * T + 8, ty = DUMMY[1] * T - 2;
+      if (k >= 1) { bolt = null; dummyHit = t; data.dummyHits = (data.dummyHits || 0) + 1; save(); Sfx.thud(); say('Antrenman kuklası', `İsabet! (toplam ${data.dummyHits})`, { x: tx, y: ty - 16 }, 2); }
+      else {
+        const bx = bolt.x0 + (tx - bolt.x0) * k, by = bolt.y0 + (ty - bolt.y0) * k - Math.sin(k * Math.PI) * 6;
+        for (let i = 0; i < 4; i++) { const kk = Math.max(0, k - i * 0.06); px(ctx, Math.round(bolt.x0 + (tx - bolt.x0) * kk - cam.x), Math.round(bolt.y0 + (ty - bolt.y0) * kk - Math.sin(kk * Math.PI) * 6 - cam.y), 2 - (i > 1), 2 - (i > 1), bolt.col); }
+        px(ctx, Math.round(bx - cam.x) - 1, Math.round(by - cam.y) - 1, 3, 3, '#ffffff');
+      }
+    }
+  }
+  function drawRack() {
+    const X = Math.round(RACK[0] * T - cam.x), Y = Math.round(RACK[1] * T + 14 - cam.y);
+    if (X < -20 || X > VW + 20 || Y < -10 || Y > VH + 30) return;
+    px(ctx, X + 1, Y - 1, 14, 2, 'rgba(30,20,40,0.25)');
+    px(ctx, X + 1, Y - 16, 2, 16, '#2a1e14'); px(ctx, X + 13, Y - 16, 2, 16, '#2a1e14'); px(ctx, X + 2, Y - 16, 1, 15, '#7a5236'); px(ctx, X + 13, Y - 16, 1, 15, '#7a5236');
+    px(ctx, X + 1, Y - 13, 14, 2, '#2a1e14'); px(ctx, X + 2, Y - 13, 12, 1, '#9a7050'); px(ctx, X + 1, Y - 4, 14, 2, '#2a1e14'); px(ctx, X + 2, Y - 4, 12, 1, '#9a7050');
+    WAND_COL.forEach((col, i) => { // dört asa, uçları kendi renginde parlar
+      const wx = X + 4 + i * 2.6 | 0;
+      px(ctx, wx, Y - 14, 1, 11, '#5a3a24'); px(ctx, wx, Y - 15, 1, 2, col);
+      if (Math.sin(t * 2.5 + i * 1.7) > 0.6) px(ctx, wx - 1, Y - 16, 3, 1, col);
+    });
+    if (Events.active() === 'kis') px(ctx, X + 1, Y - 17, 14, 1, '#eef3fa');
+  }
+  function drawBoard() {
+    const X = Math.round(BOARD[0] * T - cam.x), Y = Math.round(BOARD[1] * T + 14 - cam.y);
+    if (X < -20 || X > VW + 20 || Y < -10 || Y > VH + 30) return;
+    px(ctx, X + 2, Y - 1, 12, 2, 'rgba(30,20,40,0.25)');
+    px(ctx, X + 3, Y - 8, 2, 8, '#3a2618'); px(ctx, X + 11, Y - 8, 2, 8, '#3a2618');
+    px(ctx, X + 1, Y - 18, 14, 11, '#2a1e14'); px(ctx, X + 2, Y - 17, 12, 9, '#7a5236'); px(ctx, X + 3, Y - 16, 10, 7, '#e8dcb0');
+    px(ctx, X + 4, Y - 15, 1, 5, '#6a4a9a'); px(ctx, X + 5, Y - 14, 1, 1, '#6a4a9a'); px(ctx, X + 11, Y - 15, 1, 5, '#c83a3a'); px(ctx, X + 10, Y - 14, 1, 1, '#c83a3a'); // çapraz asalar
+    px(ctx, X + 6, Y - 12, 4, 1, '#8a7a6a'); px(ctx, X + 6, Y - 10, 3, 1, '#8a7a6a'); // yazı çizgileri
+    if (Events.active() === 'kis') px(ctx, X + 1, Y - 19, 14, 1, '#eef3fa');
+  }
+  function drawDummy() {
+    const k = t - dummyHit, wob = k < 1.2 ? Math.round(Math.sin(k * 22) * 2.5 * Math.exp(-k * 3.5)) : 0;
+    const X = Math.round(DUMMY[0] * T + 8 - cam.x), Y = Math.round(DUMMY[1] * T + 14 - cam.y);
+    if (X < -20 || X > VW + 20 || Y < -10 || Y > VH + 30) return;
+    px(ctx, X - 5, Y - 1, 10, 2, 'rgba(30,20,40,0.25)');
+    px(ctx, X - 1, Y - 8, 2, 8, '#4a3020'); px(ctx, X - 4, Y - 1, 8, 1, '#3a2618'); // direk ve ayak
+    const bx = X + wob;
+    px(ctx, bx - 4, Y - 17, 8, 10, '#3a2a18'); px(ctx, bx - 3, Y - 16, 6, 8, '#c8a860'); px(ctx, bx - 3, Y - 16, 2, 8, '#d8b870'); // gövde
+    px(ctx, bx - 6, Y - 15, 12, 2, '#3a2a18'); px(ctx, bx - 5, Y - 15, 10, 1, '#b8985a'); // kollar
+    px(ctx, bx - 2, Y - 13, 4, 4, '#c83a3a'); px(ctx, bx - 1, Y - 12, 2, 2, '#f0e0c0'); // hedef
+    px(ctx, bx - 3, Y - 11, 6, 1, '#8a6a3a'); // ip
+    px(ctx, bx - 3 + Math.sign(wob), Y - 22, 6, 6, '#3a2a18'); px(ctx, bx - 2 + Math.sign(wob), Y - 21, 4, 4, '#d8b870'); // baş
+    if (Events.active() === 'kis') px(ctx, bx - 2 + Math.sign(wob), Y - 22, 4, 1, '#eef3fa');
+    if (k < 0.5) for (let i = 0; i < 6; i++) { // saman tozu
+      const a = i / 6 * 6.283, r = 3 + k * 16;
+      px(ctx, Math.round(bx + Math.cos(a) * r), Math.round(Y - 12 + Math.sin(a) * r * 0.6), 1, 1, '#e8d8a0');
+    }
+  }
+  const CAMP_PROPS = [
+    { kind: 'prop', x: RACK[0] * T + 8, y: RACK[1] * T + 14, draw: drawRack },
+    { kind: 'prop', x: BOARD[0] * T + 8, y: BOARD[1] * T + 14, draw: drawBoard },
+    { kind: 'prop', x: DUMMY[0] * T + 8, y: DUMMY[1] * T + 14, draw: drawDummy },
+  ];
+
   // Bahçenin canlı ayrıntıları: kelebekler (gündüz), baca dumanı, gece ormanda parlayan gözler
   const hutChimney = { x: 22 * T + 11, y: 25 * T - 2 };
   const forestEyes = tilesOf('Z').filter(([x, y]) => y >= 29 && hash(x, y * 3) > 0.72);
@@ -2631,6 +2771,7 @@ const Castle = (() => {
   }
 
   function talk(n) {
+    Sfx.talk();
     const q = questOf(n);
     if (q && q.extra && isDone(q)) return claimExtra(n);
     if (q && isDone(q)) {
@@ -2823,6 +2964,7 @@ const Castle = (() => {
   }
 
   function drawActor(a) {
+    if (a.kind === 'prop') return a.draw();
     const x = Math.round(a.x - cam.x), y = Math.round(a.y - cam.y);
     if (a.kind === 'roam') {
       px(ctx, x - 4, y - 1, 8, 2, 'rgba(40,25,30,0.2)');
@@ -3138,8 +3280,8 @@ const Castle = (() => {
     drawDynamic();
     updatePet();
     const petActor = { kind: 'pet', x: petFollow.x, y: petFollow.y - 0.5 }; // aynı hizadaysa oyuncunun arkasında
-    drawLake(); drawGrounds(); drawPlot(); drawWinter(); drawRooms(); drawPetals(); drawMagicGarden(); drawGlasses(); drawRings(); drawBalls(); drawOwlHearts(); drawHunt(); drawTrophies();
-    const actors = [...NPCS.filter(n => !FREE_FLYERS.has(n.kind)), player, petActor, ...othersMap.values(), ...roamers].sort((a, b) => a.y - b.y);
+    drawLake(); drawGrounds(); drawCamp(); drawPlot(); drawWinter(); drawRooms(); drawPetals(); drawMagicGarden(); drawGlasses(); drawRings(); drawBalls(); drawOwlHearts(); drawHunt(); drawTrophies();
+    const actors = [...NPCS.filter(n => !FREE_FLYERS.has(n.kind)), player, petActor, ...othersMap.values(), ...roamers, ...CAMP_PROPS].sort((a, b) => a.y - b.y);
     for (const a of actors) drawActor(a);
     if (player.seated && Math.sin(t * 5) > 0.3) px(ctx, Math.round(player.x - cam.x + 5), Math.round(player.y - cam.y - 2), 1, 1, '#ffe9a0');
     for (const n of NPCS) if (n.seat && Math.sin(t * 5 + n.x) > 0.3) px(ctx, Math.round(n.x - cam.x + 5), Math.round(n.y - cam.y - 2), 1, 1, '#ffe9a0');
@@ -3169,6 +3311,7 @@ const Castle = (() => {
     ...tilesOf('W').map(([x, y]) => ({ x: x * T + 8, y: y * T + 22, r: 30, a: 0.55, col: '150,180,255', glow: 0.12, win: true })),
     ...cauldrons.map(k => ({ x: k.X + 8, y: k.Y + 6, r: 26, a: 0.6, col: k.col === '#7ae07a' ? '120,230,120' : k.col === '#c07ae0' ? '200,130,240' : k.col === '#f0a040' ? '250,170,70' : '110,200,250', glow: 0.18, flick: 0.6 })),
     ...(fountain ? [{ x: fountain.x, y: fountain.y, r: 34, a: 0.6, col: '150,210,255', glow: 0.12 }] : []),
+    { x: TENT[0] * T + 24, y: TENT[1] * T + 12, r: 36, a: 0.6, col: '255,200,120', glow: 0.14, flick: 0.6 }, // köşkün fenerleri
     ...BOATS.map(([x, y]) => ({ x: x + 13, y: y + 4, r: 22, a: 0.6, col: '255,200,120', glow: 0.14, flick: 0.5 })),
     { x: RUNE[0], y: RUNE[1] - 5, r: 22, a: 0.5, col: '120,220,255', glow: 0.14 },
     ...fireplaces.map(([x, y]) => ({ x: x * T + 8, y: y * T + 18, r: 44, a: 0.85, col: '255,150,70', glow: 0.2, flick: 1.4 })),
@@ -3291,10 +3434,115 @@ const Castle = (() => {
     else if (pic) placeAt(hint, pic.x, pic.Y + 2);
   }
 
+
+  // ---------- Sesler: ayak sesi, ortam (rüzgâr, kuşlar, cırcır böcekleri, göl, şömine, çeşme) ve küçük efektler ----------
+  // Dosya yok, hepsi Web Audio ile anlık üretilir. Ses seviyesi kale müziğiyle aynı çubuktan gelir; "Ortam sesi" düğmesiyle
+  // kapanır. Odak sırasında, arenada ve kale gizliyken susar.
+  const Sfx = (() => {
+    let c = null, out = null, white = null, brown = null, loops = null, stepT = 0, lastPos = null, lastCoins = null;
+    const on = () => data.castleSfx !== false;
+    const clamp01 = v => Math.max(0, Math.min(1, v));
+    function buf(sec, isBrown) {
+      const b = c.createBuffer(1, c.sampleRate * sec, c.sampleRate), d = b.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; if (isBrown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; }
+      return b;
+    }
+    function ready() {
+      if (!c) { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return false; c = audio(); if (!c) return false; out = c.createGain(); out.connect(c.destination); white = buf(2, false); brown = buf(3, true); }
+      out.gain.value = ((data.ambient?.vol ?? 60) / 100) * 0.9;
+      return c.state === 'running';
+    }
+    function filt(type, f, q = 0.7) { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; }
+    function loop(b, chain) { // sürekli çalan, sesi 0'dan başlayan döngü
+      const s = c.createBufferSource(), g = c.createGain();
+      s.buffer = b; s.loop = true; g.gain.value = 0;
+      let node = s; for (const n of chain) node = node.connect(n);
+      node.connect(g).connect(out); s.start();
+      return g;
+    }
+    function burst(f, type, q, vol, len, rate = 1) { // kısa gürültü vuruşu (ayak sesi, çıtırtı)
+      const s = c.createBufferSource(), g = c.createGain(), t0 = c.currentTime;
+      s.buffer = white; s.playbackRate.value = rate;
+      g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0005, t0 + len);
+      s.connect(filt(type, f, q)).connect(g).connect(out);
+      s.start(t0, Math.random() * 1.5); s.stop(t0 + len + 0.02);
+    }
+    function tone(f, vol, len, type = 'sine', delay = 0, f2 = null) {
+      const o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + delay;
+      o.type = type; o.frequency.setValueAtTime(f, t0);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + len);
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0005, t0 + len);
+      o.connect(g).connect(out); o.start(t0); o.stop(t0 + len + 0.03);
+    }
+    function makeLoops() {
+      loops = {
+        wind: loop(brown, [filt('lowpass', 320)]),
+        water: loop(brown, [filt('bandpass', 520, 0.8)]),
+        fire: loop(brown, [filt('lowpass', 480)]),
+        fount: loop(white, [filt('bandpass', 2600, 0.6), filt('lowpass', 5000)]),
+      };
+    }
+    const set = (k, v) => loops[k].gain.setTargetAtTime(v, c.currentTime, 0.35);
+    // Ayak sesi: zemine göre taş, tahta, toprak, çimen ya da kar
+    function step(kind) {
+      const r = 0.85 + Math.random() * 0.3;
+      if (kind === 'wood') { burst(420, 'bandpass', 2, 0.22, 0.07, r); tone(150 * r, 0.05, 0.06); }
+      else if (kind === 'snow') burst(2600, 'bandpass', 0.8, 0.16, 0.11, r);
+      else if (kind === 'grass') burst(1300, 'bandpass', 0.7, 0.09, 0.06, r);
+      else if (kind === 'dirt') burst(800, 'lowpass', 0.7, 0.16, 0.05, r);
+      else burst(2300, 'bandpass', 1.4, 0.14, 0.035, r); // taş
+    }
+    function surface(tx, ty, outside) {
+      const ch = at(tx, ty);
+      if (ch === ',') return 'wood';
+      if (outside && Events.active() === 'kis') return 'snow';
+      if (ch === '_') return 'dirt';
+      return outside && !'pF'.includes(ch) ? 'grass' : 'stone'; // avlunun taş döşemesi taş, bahçenin geri kalanı çimen
+    }
+    const FIREPLACES = fireplaces.map(([x, y]) => [x * T + 8, y * T + 18]), TORCHES = torches.map(tc => [tc.X + 8, tc.Y + 12]);
+    const near = (pts, r) => pts.reduce((m, [x, y]) => Math.max(m, clamp01(1 - Math.hypot(player.x - x, player.y - y) / r)), 0);
+    function update(dt, active) {
+      if (!ready()) return;
+      if (!loops) makeLoops();
+      if (!active || !on()) { for (const k in loops) set(k, 0); lastPos = null; return; }
+      const tx = Math.floor(player.x / T), ty = Math.floor(player.y / T), room = roomOf(tx, ty);
+      const outside = room === 'grounds' || room === 'courtyard', winter = Events.active() === 'kis', phase = Scene.skyPhase();
+      const fire = Math.max(near(FIREPLACES, 80), near(TORCHES, 36) * 0.4); // şömineler belirgin, meşaleler hafif
+      set('wind', outside ? (winter ? 0.16 : 0.07) : 0.012);
+      set('water', winter ? 0 : near([[5 * T + 8, 26 * T + 8]], 130) * 0.32);
+      set('fire', fire * 0.28);
+      set('fount', fountain && !winter ? near([[fountain.x, fountain.y]], 90) * 0.06 : 0);
+      if (fire > 0.15 && Math.random() < dt * 6 * fire) burst(1500 + Math.random() * 2500, 'highpass', 0.7, 0.06 + Math.random() * 0.12 * fire, 0.03); // şömine çıtırtısı
+      if (outside && !winter && phase !== 'night' && Math.random() < dt * 0.35) { // kuş cıvıltısı
+        const f = 2600 + Math.random() * 1400, n = 2 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) tone(f * (1 + (i % 2) * 0.12), 0.025, 0.09, 'sine', i * 0.11, f * 1.25);
+      }
+      if (outside && !winter && phase === 'night' && Math.random() < dt * 0.9) for (let i = 0; i < 3; i++) tone(4400 + Math.random() * 200, 0.018, 0.04, 'sine', i * 0.075); // cırcır
+      if (outside && phase === 'night' && Math.random() < dt * 0.03) { tone(390, 0.05, 0.35, 'sine', 0, 360); tone(370, 0.05, 0.5, 'sine', 0.45, 330); } // baykuş
+      // Ayak sesi: gerçekten yer değiştirdiyse, yaklaşık her 0.27 saniyede bir
+      const moved = lastPos ? Math.hypot(player.x - lastPos[0], player.y - lastPos[1]) : 0;
+      lastPos = [player.x, player.y];
+      if (moved > 0.2 && !player.seated && !race) { stepT -= dt; if (stepT <= 0) { stepT = 0.27; step(surface(tx, ty, outside)); } }
+      else stepT = 0.05;
+      // Altın kazanınca şıngırtı
+      if (lastCoins !== null && data.coins > lastCoins) { tone(1319, 0.08, 0.25, 'triangle'); tone(1760, 0.07, 0.35, 'triangle', 0.09); }
+      lastCoins = data.coins;
+    }
+    return {
+      update,
+      talk() { if (on() && ready()) { tone(660, 0.05, 0.06, 'square'); tone(880, 0.04, 0.07, 'square', 0.06); } },
+      portal() { if (on() && ready()) { tone(220, 0.12, 0.7, 'sine', 0, 880); burst(1800, 'bandpass', 0.5, 0.12, 0.6, 0.6); } },
+      zap() { if (on() && ready()) tone(1200, 0.06, 0.3, 'triangle', 0, 500); },
+      thud() { if (on() && ready()) { burst(500, 'lowpass', 0.7, 0.3, 0.12); tone(140, 0.08, 0.12, 'sine', 0, 80); } },
+    };
+  })();
+
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
+    Sfx.update(dt, visible && !Arena.on() && !focusing());
     if (!visible) return;
     t += dt;
     if (Arena.on()) return Arena.frame(dt);
@@ -3385,6 +3633,11 @@ const Castle = (() => {
     addEventListener('keydown', e => onKey(e, true));
     addEventListener('keyup', e => onKey(e, false));
     addEventListener('blur', () => keys.clear());
+    const sfxBtn = document.getElementById('castleSfxBtn');
+    if (sfxBtn) {
+      sfxBtn.classList.toggle('on', data.castleSfx !== false);
+      sfxBtn.onclick = () => { data.castleSfx = data.castleSfx === false; save(); sfxBtn.classList.toggle('on', data.castleSfx); toast(data.castleSfx ? 'Ortam sesleri açık: ayak sesi, rüzgâr, kuşlar, şömine…' : 'Ortam sesleri kapalı'); };
+    }
     requestAnimationFrame(frame);
   }
 
