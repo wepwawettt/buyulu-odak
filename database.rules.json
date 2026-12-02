@@ -38,12 +38,12 @@
         },
         "members": {
           "$uid": {
-            ".write": "auth != null && ($uid === auth.uid || root.child('rooms').child($code).child('host').val() === auth.uid)"
+            ".write": "auth != null && (root.child('rooms').child($code).child('host').val() === auth.uid || ($uid === auth.uid && (!newData.exists() || root.child('rooms').child($code).child('approved').child($uid).exists())))"
           }
         },
         "pos": {
           "$uid": {
-            ".write": "auth != null && $uid === auth.uid"
+            ".write": "auth != null && $uid === auth.uid && (!newData.exists() || root.child('rooms').child($code).child('members').child($uid).exists())"
           }
         },
         "requests": {

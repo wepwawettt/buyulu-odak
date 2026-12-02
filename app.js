@@ -236,21 +236,22 @@ document.addEventListener('visibilitychange', () => {
   toast(`Hoş geldin! ${sec < 90 ? Math.round(sec) + ' sn' : Math.round(sec / 60) + ' dk'} uzaktaydın. ${data.pet?.species ? Pet.title() : 'Yumurtan'} seni bekledi.`);
 });
 
-// Seans notu: odak bitince "Bu oturumda ne yaptın?" sorulur; not o günün kaydına eklenir
-let noteTimer;
-function askNote() {
+// Seans notu: odak bitince "Bu oturumda ne yaptın?" sorulur; not o günün kaydına eklenir.
+// Kutu mola boyunca açık kalır (yeni odak başlayınca kapanır); kapatılırsa ✎ düğmesiyle yeniden açılır.
+function askNote(focusInput) {
   if (!data.settings.notes) return;
   const box = $('noteBox');
   box.hidden = false;
   box.elements.note.value = '';
-  clearTimeout(noteTimer);
-  noteTimer = setTimeout(() => (box.hidden = true), 5 * 60000);
+  if (focusInput) box.elements.note.focus();
+  render();
 }
 document.getElementById('noteBox').onsubmit = e => {
   e.preventDefault();
   const box = $('noteBox'), text = box.elements.note.value.trim().slice(0, 100);
   box.hidden = true;
   box.elements.note.blur();
+  render();
   if (!text) return;
   const tag = activeTask()?.tag;
   (today().notes ||= []).push({ at: new Date().toTimeString().slice(0, 5), text, ...(tag && { tag }) });
@@ -258,7 +259,8 @@ document.getElementById('noteBox').onsubmit = e => {
   toast('Not kaydedildi. Takvimde bugüne tıklayınca görünür.');
   if (shownDay === todayKey()) showDay(shownDay);
 };
-document.getElementById('noteSkip').onclick = () => (document.getElementById('noteBox').hidden = true);
+document.getElementById('noteSkip').onclick = () => { $('noteBox').hidden = true; render(); };
+document.getElementById('noteBtn').onclick = () => askNote(true);
 
 function finish() {
   if (Room.isGuest()) return guestFinish();
@@ -392,6 +394,7 @@ function render() {
 
   const guest = Room.isGuest();
   for (const b of [$('start'), $('reset'), $('skip'), ...document.querySelectorAll('.tabs button')]) b.disabled = guest;
+  $('noteBtn').hidden = guest || !data.settings.notes || !today().pomos || !$('noteBox').hidden || (mode === 'focus' && running); // bugün oturum bittiyse not yeniden yazılabilir
   $('roomNote').textContent = Room.note();
   $('roomNote').hidden = !Room.note();
   Room.sync();

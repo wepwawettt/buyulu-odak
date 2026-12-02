@@ -5,11 +5,16 @@
 //   rooms/{kod}/pos/{uid}            { x, y, dir, moving, seated }     (kale konumu, sık güncellenir)
 //   rooms/{kod}/requests/{uid}       { name, at }                      (katılma istekleri)
 //   rooms/{kod}/rejects/{uid}        'no' | 'full'
+//   rooms/{kod}/approved/{uid}       true  (sahibin onayladığı üyeler; bağlantısı kopan üye kendi kaydını geri yazabilsin)
+//   rooms/{kod}/hostAway             sahibin bağlantısı koptuğu an (sunucu saati); sahip dönünce silinir
 //   rooms/{kod}/timer                { mode, running, remaining, endAt, durs }  (sunucu saatiyle)
 //   rooms/{kod}/chat/{id}            { uid, name, text, at }
 // Ayarlar firebase-config.js'te (window.FIREBASE_CONFIG). Dış arayüz app.js için aynı kaldı.
+// Bağlantı kopmaları: oda sahibi kısa süre düşerse oda silinmez (hostAway yazılır, misafirler bekler, 5 dk dönmezse kapanır);
+// misafir düşerse sunucu onun kaydını siler, bağlantı gelince kendiliğinden geri yazar.
 const Room = (() => {
   const MAX = 4;
+  const HOST_WAIT = 5 * 60000; // oda sahibi bu kadar dönmezse misafirler için oda kapanır
   const PUBLIC_URL = 'https://wepwawettt.github.io/buyulu-odak/'; // yerelde kurulan odanın daveti de canlı siteye gitsin
   const TS = () => firebase.database.ServerValue.TIMESTAMP;
   let db = null, uid = null, offset = 0;
@@ -21,6 +26,8 @@ const Room = (() => {
   const positions = new Map(); // uid -> kale konumu
   let requests = [];           // sahip: [{ uid, name }]
   let chat = [], unread = 0, doneMode = null, doneAt = 0, lastPos = '', posBeat = 0;
+  let online = true, dropped = false, hostAway = 0; // bağlantı durumu
+  const goneAt = new Map(); // ayrılan üye -> zaman (bağlantısı kopup dönen "geri döndü" diye karşılansın)
 
   const el = id => document.getElementById(id);
   const isLive = () => status === 'live';
@@ -44,6 +51,58 @@ const Room = (() => {
     if (!firebase.auth().currentUser) await firebase.auth().signInAnonymously();
     uid = firebase.auth().currentUser.uid;
     db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0; });
+    if (!connect.watching) { connect.watching = true; db.ref('.info/connected').on('value', s => onConnection(!!s.val())); }
+  }
+
+  // Bağlantı koptu / geri geldi
+  function onConnection(up) {
+    online = up;
+    if (!roomRef) { dropped = false; return; }
+    if (!up) { dropped = true; renderPanel(); render(); return; }
+    if (!dropped) return;
+    dropped = false;
+    resume();
+  }
+  async function resume() {
+    const ref = roomRef;
+    try {
+      const h = await withTimeout(ref.child('host').get(), 15000);
+      if (ref !== roomRef) return;
+      if (h.val() !== hostUid) return leave(role === 'host' ? 'Bağlantı koptuğu için oda kapandı. Yeniden kurabilirsin.' : 'Oda kapandı.');
+      if (role === 'host') {
+        armHost();
+        await ref.child('hostAway').remove();
+        await ref.child('members/' + uid).update(profile());
+        lastSig = ''; sendTimer();
+        toast('Bağlantı geri geldi, oda devam ediyor.');
+      } else if (status === 'waiting') {
+        ref.child('requests/' + uid).onDisconnect().remove();
+        await ref.child('requests/' + uid).set({ name: myName(), at: TS() });
+      } else if (isLive()) await rejoin();
+    } catch (e) {
+      if (ref === roomRef) leave('Bağlantı koptu ve odaya geri dönülemedi. Kodu yeniden girerek katılabilirsin.');
+    }
+    renderPanel(); render();
+  }
+  // Sahip: sayfa kapanmadan bağlantısı koparsa oda silinmesin, "sahip yok" diye işaretlensin
+  function armHost() { roomRef.child('hostAway').onDisconnect().set(TS()); }
+  // Misafir: bağlantısı koparsa üyelik ve konum kaydı silinsin (dönünce rejoin geri yazar)
+  function armGuest() { roomRef.child('members/' + uid).onDisconnect().remove(); roomRef.child('pos/' + uid).onDisconnect().remove(); }
+  let rejoining = false;
+  async function rejoin() {
+    if (rejoining || role !== 'guest' || !roomRef) return;
+    rejoining = true;
+    const ref = roomRef;
+    try {
+      const h = await withTimeout(ref.child('host').get(), 15000);
+      if (ref !== roomRef) return;
+      if (!h.exists()) return leave('Oda kapandı.');
+      armGuest();
+      await withTimeout(ref.child('members/' + uid).update({ ...profile(), at: TS() }), 15000);
+      sendPos(true);
+    } catch (e) {
+      if (ref === roomRef) leave('Bağlantı koptu ve odaya geri dönülemedi. Kodu yeniden girerek katılabilirsin.');
+    } finally { rejoining = false; }
   }
   // Ağ çok yavaşsa sonsuza kadar bekleme
   const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
@@ -110,7 +169,7 @@ const Room = (() => {
       }
       if (!roomRef) throw new Error('kod');
       role = 'host'; hostUid = uid;
-      roomRef.onDisconnect().remove(); // sayfa kapanınca oda kapanır
+      armHost(); // bağlantı koparsa işaretlenir; sayfa kapanınca leave() odayı siler
       await roomRef.child('members/' + uid).set({ ...profile(), at: TS() });
       listen();
       setStatus('hosting');
@@ -124,6 +183,7 @@ const Room = (() => {
     const r = requests.find(q => q.uid === id);
     if (!r || !roomRef) return;
     if (members.size + 1 >= MAX) { roomRef.child('rejects/' + id).set('full'); roomRef.child('requests/' + id).remove(); return; }
+    roomRef.child('approved/' + id).set(true);
     roomRef.child('members/' + id).set({ name: r.name, at: TS() });
     roomRef.child('requests/' + id).remove();
   }
@@ -159,8 +219,9 @@ const Room = (() => {
 
   // Misafir onaylandı: kendi üyelik kaydını tamamla
   function joined() {
-    roomRef.child('members/' + uid).onDisconnect().remove();
-    roomRef.child('pos/' + uid).onDisconnect().remove();
+    if (status !== 'waiting') return;
+    status = 'live'; // önce durum: kendi yazdığımız kayıt dinleyiciyi hemen yeniden tetikler (çift karşılama olmasın)
+    armGuest();
     roomRef.child('members/' + uid).update({ ...profile() });
     chat = [];
     setStatus('live');
@@ -181,18 +242,18 @@ const Room = (() => {
       const all = s.val() || {};
       if (role === 'guest') {
         if (all[uid] && status === 'waiting') joined();
-        else if (!all[uid] && isLive()) return leave('Odadan çıkarıldın.');
+        else if (!all[uid] && isLive()) { rejoin(); return; } // bağlantı kopunca sunucu kaydı sildi: geri yaz
       }
       const next = new Map();
       for (const [id, p] of Object.entries(all)) if (id !== uid) next.set(clean(id, 128), readProfile(p));
       if (!first && (isLive() || role === 'host')) {
-        for (const [id, p] of next) if (!members.has(id)) toast(`${p.name} odaya katıldı!`);
+        for (const [id, p] of next) if (!members.has(id)) toast(Date.now() - (goneAt.get(id) || 0) < 10 * 60000 ? `${p.name} odaya geri döndü` : `${p.name} odaya katıldı!`);
         // Arkadaş bir oturum bitirdiyse tebrik etmeyi hatırlat
         for (const [id, p] of next) {
           const old = members.get(id);
           if (old && p.today.pomos > old.today.pomos) toastLater(`${p.name} bir oturum bitirdi! Ortak Oda'dan 👏 gönder.`);
         }
-        for (const [id, p] of members) if (!next.has(id)) { toast(`${p.name} odadan ayrıldı`); positions.delete(id); }
+        for (const [id, p] of members) if (!next.has(id)) { toast(`${p.name} odadan ayrıldı`); positions.delete(id); goneAt.set(id, Date.now()); }
       }
       first = false;
       members = next;
@@ -211,6 +272,17 @@ const Room = (() => {
     on(posRef, 'child_added', onPos);
     on(posRef, 'child_changed', onPos);
     on(posRef, 'child_removed', s => positions.delete(s.key));
+
+    // Oda sahibinin bağlantısı koptu mu?
+    on(roomRef.child('hostAway'), 'value', s => {
+      const was = hostAway;
+      hostAway = num(s.val(), 0, 1e15, 0);
+      if (role === 'guest' && isLive()) {
+        if (hostAway && !was) toast('Oda sahibinin bağlantısı koptu, dönmesi bekleniyor…');
+        if (!hostAway && was) toast('Oda sahibi geri geldi!');
+      }
+      renderPanel(); render();
+    });
 
     // Zamanlayıcı (misafir uygular)
     on(roomRef.child('timer'), 'value', s => { if (role === 'guest' && s.exists()) applyTimer(s.val()); });
@@ -252,15 +324,15 @@ const Room = (() => {
     const wasGuest = role === 'guest';
     listeners.forEach(f => f()); listeners = [];
     if (roomRef && uid) {
+      roomRef.onDisconnect().cancel(); // önce bekleyen "koparsa" işlemleri iptal (silinen odaya hostAway yazılmasın)
       if (role === 'host') roomRef.remove();
       else {
         roomRef.child('members/' + uid).remove();
         roomRef.child('pos/' + uid).remove();
         roomRef.child('requests/' + uid).remove();
       }
-      roomRef.onDisconnect().cancel();
     }
-    roomRef = null; role = null; durs = null; code = ''; chat = []; unread = 0; lastSig = ''; hostUid = null;
+    roomRef = null; role = null; durs = null; code = ''; chat = []; unread = 0; lastSig = ''; hostUid = null; hostAway = 0; dropped = false;
     members = new Map(); positions.clear(); requests = [];
     error = msg;
     if (wasGuest) { running = false; remaining = dur(mode); }
@@ -372,7 +444,8 @@ const Room = (() => {
       waiting: 'Oda sahibinin onayı bekleniyor…',
       live: role === 'host' ? 'Zamanlayıcıyı sen yönetiyorsun.' : `Zamanlayıcıyı ${hostName} yönetiyor.`,
     };
-    el('roomMsg').textContent = msgs[status];
+    el('roomMsg').textContent = !online && roomRef ? 'Bağlantı koptu, yeniden bağlanılıyor… (odadan çıkmana gerek yok)'
+      : hostAway && role === 'guest' ? `${hostName} bağlantısını kaybetti, dönmesi bekleniyor. Sayaç sende devam ediyor.` : msgs[status];
     el('roomMsg').classList.toggle('err', status === 'idle' && !!error);
 
     el('roomIdle').hidden = status !== 'idle';
@@ -449,6 +522,7 @@ const Room = (() => {
     // Profil (bugünkü dakika vb.) ara ara tazelensin
     setInterval(() => { if (isLive() || status === 'hosting') sendProfile(); }, 30000);
     setInterval(() => sendPos(false), 200);
+    setInterval(() => { if (role === 'guest' && hostAway && serverNow() - hostAway > HOST_WAIT) leave('Oda sahibi geri dönmedi; oda kapandı.'); }, 10000);
     addEventListener('beforeunload', () => { if (roomRef) leave(); });
     renderPanel();
   }
@@ -466,6 +540,8 @@ const Room = (() => {
     durs: () => (role === 'guest' && isLive() ? durs : null),
     markDone(m) { doneMode = m; doneAt = Date.now(); },
     note() {
+      if (!online && roomRef) return 'Bağlantı koptu, yeniden bağlanılıyor…';
+      if (hostAway && role === 'guest') return 'Oda sahibinin bağlantısı koptu, dönmesi bekleniyor…';
       if (status === 'connecting' && role !== 'host') return 'Odaya bağlanılıyor…';
       if (status === 'waiting') return 'Oda sahibinin onayı bekleniyor…';
       if (role === 'host' && requests.length) return 'Katılmak isteyen var: Ortak Oda\'dan kabul et';

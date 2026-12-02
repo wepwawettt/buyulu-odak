@@ -12,11 +12,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Büyülü Odak">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="icon" href="icon.svg?v=202612011650" type="image/svg+xml">
+  <link rel="icon" href="icon.svg?v=202612021130" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=202612011650">
+  <link rel="stylesheet" href="style.css?v=202612021130">
 </head>
 <body data-mode="focus">
   <!-- Giriş kapağı (cover.js çizer ve kapatır) -->
@@ -117,6 +117,7 @@
         <button id="reset" class="btn ghost" title="Sıfırla">↺</button>
         <button id="start" class="btn primary">Başla</button>
         <button id="skip" class="btn ghost" title="Atla">»</button>
+        <button id="noteBtn" class="btn ghost" title="Bu oturum için kısa bir not yaz" hidden>✎</button>
       </div>
 
       <div id="cycle" class="cycle" title="Uzun molaya kalan odak oturumları"></div>
@@ -329,7 +330,7 @@
       <li>Her gün en az bir odak oturumu bitir: üstteki alev <b>serini</b> sayar (bugün henüz oturum yoksa gri durur). Her 7 günde <b>+5 altın</b>.</li>
       <li><b>Rozetler</b>'de 22 başarım var (ilk oturum, 10 saat odak, gece kuşu, ilk iksir…); her biri <b>+2 altın</b>. Kazanılmayanların nasıl kazanılacağı altında yazar.</li>
       <li>İstatistiklerin altında <b>son 12 ayın takvimi</b> var: ne kadar çok çalıştıysan kare o kadar koyu, hedefini tamamladığın günler altın renginde.</li>
-      <li>Takvimdeki bir kareye ya da haftalık çubuklardan birine tıkla: o günün süresi, dersleri ve <b>seans notların</b> görünür. Her oturum bitince "Bu oturumda ne yaptın?" diye sorulur; istemezsen Ayarlar'dan kapatabilirsin.</li>
+      <li>Takvimdeki bir kareye ya da haftalık çubuklardan birine tıkla: o günün süresi, dersleri ve <b>seans notların</b> görünür. Her oturum bitince sayacın altında "Bu oturumda ne yaptın?" kutusu çıkar ve mola boyunca açık kalır; kapattıysan sayacın yanındaki <b>✎</b> düğmesiyle yeniden açabilirsin. İstemezsen Ayarlar'dan kapatabilirsin.</li>
       <li><b>Yıl özetin</b> (takvimin yanındaki düğme): yılın toplam odağı, en uzun serin, en çok çalıştığın ders, en verimli ayın ve evcil hayvanın kart kart gösterilir. Sonunda paylaşabileceğin bir resim çıkar.</li>
       <li>Görev eklerken bir <b>ders etiketi</b> seç (ör. Matematik, "+ Yeni etiket…" ile kendin oluştur); istatistiklerde haftanın <b>derslere göre</b> dağılımını görürsün.</li>
     </ul>
@@ -455,21 +456,21 @@
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-database-compat.js"></script>
-  <script src="firebase-config.js?v=202612011650"></script>
-  <script src="cloud.js?v=202612011650"></script>
-  <script src="scene.js?v=202612011650"></script>
-  <script src="map.js?v=202612011650"></script>
-  <script src="arena.js?v=202612011650"></script>
-  <script src="room.js?v=202612011650"></script>
-  <script src="odam.js?v=202612011650"></script>
-  <script src="badges.js?v=202612011650"></script>
-  <script src="pet.js?v=202612011650"></script>
-  <script src="levels.js?v=202612011650"></script>
-  <script src="friends.js?v=202612011650"></script>
-  <script src="events.js?v=202612011650"></script>
-  <script src="recap.js?v=202612011650"></script>
-  <script src="app.js?v=202612011650"></script>
-  <script src="cover.js?v=202612011650"></script>
+  <script src="firebase-config.js?v=202612021130"></script>
+  <script src="cloud.js?v=202612021130"></script>
+  <script src="scene.js?v=202612021130"></script>
+  <script src="map.js?v=202612021130"></script>
+  <script src="arena.js?v=202612021130"></script>
+  <script src="room.js?v=202612021130"></script>
+  <script src="odam.js?v=202612021130"></script>
+  <script src="badges.js?v=202612021130"></script>
+  <script src="pet.js?v=202612021130"></script>
+  <script src="levels.js?v=202612021130"></script>
+  <script src="friends.js?v=202612021130"></script>
+  <script src="events.js?v=202612021130"></script>
+  <script src="recap.js?v=202612021130"></script>
+  <script src="app.js?v=202612021130"></script>
+  <script src="cover.js?v=202612021130"></script>
   <script>
     // Çevrimdışı yedek ve telefona kurulabilmek için
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});

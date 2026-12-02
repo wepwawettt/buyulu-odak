@@ -1864,7 +1864,7 @@ const Castle = (() => {
     { id: 'goal', cat: 'focus', giver: 'Headmaster Thornbury', where: 'Büyük Salon', reward: 3, ask: 'Günlük hedefinin yarısına ulaş.', need: () => Math.ceil(data.settings.goal / 2), count: () => Math.floor(today().sec / 60), unit: ' dk' },
     { id: 'task', cat: 'focus', giver: 'Pip', where: 'Baykuşhane', reward: 2, ask: 'Görev listenden bir işi bitir, haberini ben uçurayım.', need: 1, count: c => c.tasks },
     { id: 'tasksess', cat: 'focus', giver: 'Rose', where: 'Kütüphane', reward: 3, ask: 'Seçili bir görevine 2 odak oturumu ayır.', need: 2, count: c => c.taskSess },
-    { id: 'note', cat: 'focus', giver: 'Rose', where: 'Kütüphane', reward: 1, ask: 'Bir odak oturumundan sonra kısa bir not yaz.', need: 1, count: c => c.note || 0, ok: () => data.settings.notes },
+    { id: 'note', cat: 'focus', giver: 'Rose', where: 'Kütüphane', reward: 1, ask: 'Odak bitince sayacın altındaki kutuya (ya da ✎ düğmesiyle) kısa bir not yaz.', need: 1, count: c => c.note || 0, ok: () => data.settings.notes },
     { id: 'cycle', cat: 'focus', giver: 'Professor Ashdown', where: 'İksir zindanı', reward: 4, ask: 'Dört oturumluk turu tamamla, uzun molayı hak et.', need: 1, count: c => c.cycle || 0 },
     { id: 'friend', cat: 'focus', giver: 'Pip', where: 'Baykuşhane', reward: 3, ask: 'Ortak odada bir arkadaşınla 1 odak oturumu tamamla.', need: 1, count: c => c.roomSess || 0, ok: () => (data.friends || []).length > 0 },
     { id: 'water', cat: 'castle', giver: 'Professor Bramble', where: 'Sera', reward: 2, ask: 'Bir molada seraya gel, bir çığlık kökünü sula (yanına gidip E).', need: 1, count: c => c.water },
