@@ -528,7 +528,7 @@ const Scene = (() => {
       if (x % 20 === 10 && Math.sin(t * 3 + x) > -0.2) px(ctx, x, y + 2, 1, 2, LIGHTS[(x / 20 | 0) % 4]);
       if (x % 40 === 0) { px(ctx, x - 2, y - 1, 2, 2, '#c83a3a'); px(ctx, x + 1, y - 1, 2, 2, '#c83a3a'); px(ctx, x, y, 1, 3, '#a02a2a'); }
     }
-    const X = 150, B = 112; // ağacın ortası ve dibi
+    const chest = items.includes('chest'), X = chest ? 152 : 150, B = 112; // ağacın ortası ve dibi (sandık varsa köşeye kayar)
     px(ctx, X - 3, B - 5, 6, 5, '#8a3a2a'); px(ctx, X - 3, B - 5, 6, 1, '#c9a24a'); px(ctx, X - 1, B - 8, 2, 3, '#4a3424');
     for (let k = 0; k < 4; k++) {
       const top = B - 34 + k * 6, wdt = 2 + k * 2;
@@ -544,7 +544,8 @@ const Scene = (() => {
       if (Math.sin(t * 3 + i * 1.9) > -0.2) px(ctx, X + dx, B + dy, 1, 1, LIGHTS[i % 4]);
     });
     px(ctx, X - 1, B - 38, 2, 4, '#ffe890'); px(ctx, X - 2, B - 37, 4, 2, '#ffe890'); // yıldız
-    px(ctx, X - 9, B - 4, 5, 4, '#3a6ac8'); px(ctx, X - 7, B - 4, 1, 4, '#e3b23c'); px(ctx, X + 4, B - 3, 4, 3, '#c83a3a'); px(ctx, X + 5, B - 3, 1, 3, '#e3b23c'); // hediyeler
+    const gx = chest ? X - 3 : X - 9; // hediyeler (sandık varsa ağacın dibine toplanır)
+    px(ctx, gx, B - 4, 5, 4, '#3a6ac8'); px(ctx, gx + 2, B - 4, 1, 4, '#e3b23c'); px(ctx, X + 4, B - 3, 4, 3, '#c83a3a'); px(ctx, X + 5, B - 3, 1, 3, '#e3b23c');
   }
 
   function drawStars() {
@@ -723,7 +724,7 @@ const Scene = (() => {
     ['.........', '.........', 'CCCCWCCCC', '.CCCWCCC.', '.........'],
     ['...CWC...', '..CCWCC..', '.CCC.CCC.', 'CC.....CC', 'C.......C'],
   ];
-  const EXTRA_CANDLES =[{ x: 8, y: 2, p: 2.2 }, { x: 108, y: 2, p: 5.1 }, { x: 62, y: 57, p: 0.9 }];
+  const EXTRA_CANDLES =[{ x: 8, y: 2, p: 2.2 }, { x: 108, y: 2, p: 5.1 }, { x: 111, y: 30, p: 0.9 }] // üçüncüsü saat ile kitaplık arasında (karakterin yanında kalabalık etmesin);
 
   const ITEMS = {
     glasses: {
@@ -891,14 +892,14 @@ const Scene = (() => {
     sertifika: {
       layer: 'back', box: [48, 21, 20, 20],
       draw() {
-        const x = 50, y = 25;
-        px(ctx, x + 7, y - 3, 2, 2, '#9a9aaa');
-        px(ctx, x, y, 16, 13, '#c9a24a'); px(ctx, x, y, 16, 1, '#ffe08a');
-        px(ctx, x + 1, y + 1, 14, 11, '#f4ecd0');
-        px(ctx, x + 4, y + 2, 8, 1, '#8a6a3a');
-        for (let k = 0; k < 3; k++) px(ctx, x + 3, y + 4 + k * 2, k === 2 ? 6 : 10, 1, '#b8a888');
-        px(ctx, x + 11, y + 8, 3, 3, '#c03a3a'); px(ctx, x + 11, y + 11, 1, 2, '#a02a2a'); px(ctx, x + 13, y + 11, 1, 2, '#a02a2a');
-        if (iconMode || Math.sin(t * 2) > 0.6) px(ctx, x + 12, y + 9, 1, 1, '#ffd0d0');
+        const x = iconMode ? 50 : 145, y = iconMode ? 25 : 9; // odada kitaplığın üstündeki köşede (resmin üstüne binmesin)
+        px(ctx, x + 5, y - 2, 2, 2, '#9a9aaa');
+        px(ctx, x, y, 13, 11, '#c9a24a'); px(ctx, x, y, 13, 1, '#ffe08a');
+        px(ctx, x + 1, y + 1, 11, 9, '#f4ecd0');
+        px(ctx, x + 3, y + 2, 7, 1, '#8a6a3a');
+        for (let k = 0; k < 2; k++) px(ctx, x + 2, y + 4 + k * 2, k ? 5 : 8, 1, '#b8a888');
+        px(ctx, x + 9, y + 6, 3, 3, '#c03a3a'); px(ctx, x + 9, y + 9, 1, 2, '#a02a2a'); px(ctx, x + 11, y + 9, 1, 2, '#a02a2a');
+        if (iconMode || Math.sin(t * 2) > 0.6) px(ctx, x + 10, y + 7, 1, 1, '#ffd0d0');
       },
     },
 
@@ -1010,9 +1011,10 @@ const Scene = (() => {
       layer: 'front', box: [0, 0, 16, 16],
       draw() {
         const fixed = [[4, 4], [11, 8], [5, 12]];
-        for (let i = 0; i < (iconMode ? 3 : 6); i++) {
-          const x = Math.round(iconMode ? fixed[i][0] : 80 + 70 * Math.sin(t * 0.21 * (1 + i * 0.17) + i * 2.1));
-          const y = Math.round(iconMode ? fixed[i][1] : 50 + 35 * Math.sin(t * 0.27 * (1 + i * 0.11) + i * 1.3));
+        for (let i = 0; i < (iconMode ? 3 : 4); i++) {
+          // odanın iki yanında (pencere ve kitaplık tarafı) gezinirler, karakterin önünden geçmezler
+          const x = Math.round(iconMode ? fixed[i][0] : (i % 2 ? 24 : 136) + 16 * Math.sin(t * 0.21 * (1 + i * 0.17) + i * 2.1));
+          const y = Math.round(iconMode ? fixed[i][1] : 52 + 26 * Math.sin(t * 0.27 * (1 + i * 0.11) + i * 1.3));
           const glow = iconMode ? 1 : (Math.sin(t * 2 + i * 1.7) + 1) / 2;
           if (glow < 0.15) continue;
           ctx.globalAlpha = glow * 0.35; px(ctx, x - 1, y - 1, 3, 3, '#d8ff8a');
@@ -1028,7 +1030,7 @@ const Scene = (() => {
         const UP = ['K.K.K.K', 'KKKKKKK', '.KKKKK.', '..KKK..'], DOWN = ['..K.K..', '.KKKKK.', 'KKKKKKK', 'K.KKK.K'];
         for (let i = 0; i < 2; i++) {
           const x = iconMode ? 1 + i * 9 : Math.round(76 + 52 * Math.sin(t * 0.3 + i * 2.5));
-          const y = iconMode ? 1 + i * 6 : Math.round(12 + 6 * Math.sin(t * 0.9 + i * 1.7) + i * 8);
+          const y = iconMode ? 1 + i * 6 : Math.round(8 + 3 * Math.sin(t * 0.9 + i * 1.7) + i * 4); // tavana yakın uçarlar
           sprite(ctx, !iconMode && Math.floor(t * 8 + i * 3) % 2 ? UP : DOWN, { K: '#2a1e36' }, x, y);
           px(ctx, x + 2, y + 2, 1, 1, '#ff7a7a'); px(ctx, x + 4, y + 2, 1, 1, '#ff7a7a');
         }
@@ -1038,7 +1040,7 @@ const Scene = (() => {
       layer: 'front', box: [0, 0, 13, 11],
       draw() {
         const x = iconMode ? 2 : Math.round(76 + 48 * Math.cos(t * 0.35));
-        const y = iconMode ? 3 : Math.round(34 + 12 * Math.sin(t * 0.7));
+        const y = iconMode ? 3 : Math.round(26 + 6 * Math.sin(t * 0.7)); // şapkanın üstünden geçer
         const f = iconMode ? 0 : [0, 1, 2, 1][Math.floor(t * 6) % 4];
         sprite(ctx, BOOK[f], { C: '#8a2a2a', W: '#efe3b8' }, x, y);
       },
