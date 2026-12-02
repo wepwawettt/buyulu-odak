@@ -769,29 +769,40 @@ const Scene = (() => {
       },
     },
     broom: {
-      layer: 'back', box: [0, 62, 40, 18],
+      layer: 'back', box: [2, 61, 39, 19],
       draw() {
-        // Pencerenin altında, kazanın üstünde hafifçe eğik süzülen uçan süpürge: boğumlu tahta sap, altın bağlı dolgun çalı demeti
-        const b = iconMode ? 0 : Math.round(Math.sin(t * 1.6) * 1.2), K = '#1e1726';
-        const hy = x => 72 - Math.round((x - 12) * 0.16) + b; // sap sağa doğru hafifçe yükselir
-        for (let x = 12; x <= 34; x++) { // sap (masadaki kitaplara değmesin diye 34'te biter)
-          const y = hy(x) - (x >= 33 ? 1 : 0); // ucu hafif kıvrık
+        // Pencerenin altında, kazanın üstünde hafifçe eğik süzülen uçan süpürge: boğumlu tahta sap, altın bağlı dolgun çalı demeti.
+        // Duvarın kenarına değmesin diye biraz içeride; çalıların ucu düz kesik değil, tek tek çöplerle dağınık biter.
+        const b = iconMode ? 0 : Math.round(Math.sin(t * 1.6) * 1.2), K = '#1e1726', O = 5; // O: soldan boşluk
+        const hy = x => 72 - Math.round((x - O - 12) * 0.16) + b; // sap sağa doğru hafifçe yükselir
+        for (let x = O + 12; x <= 37; x++) { // sap
+          const y = hy(x) - (x >= 36 ? 1 : 0); // ucu hafif kıvrık
           px(ctx, x, y - 1, 1, 4, K);
           px(ctx, x, y, 1, 1, x % 7 === 3 ? '#8a5a34' : '#c8925a'); px(ctx, x, y + 1, 1, 1, x % 7 === 3 ? '#5a3820' : '#8a5a34');
         }
-        px(ctx, 35, hy(34) - 2, 1, 3, K);
-        for (let x = 1; x <= 12; x++) { // çalı demeti: bağdan sola doğru açılır, ucu biraz aşağı sarkar
-          const k = 12 - x, half = 2 + Math.round(k * 0.45), cy = hy(12) + Math.round(k * 0.18);
-          px(ctx, x, cy - half - 1, 1, half * 2 + 3, K);
-          for (let yy = -half; yy <= half; yy++) px(ctx, x, cy + yy, 1, 1, (yy + x) % 3 === 0 ? '#8a6a2a' : (yy + x) % 3 === 1 ? '#d8b860' : '#b8923a');
+        const ty = hy(37) - 1; px(ctx, 38, ty - 1, 1, 3, K); px(ctx, 37, ty - 1, 1, 1, K); px(ctx, 37, ty, 1, 1, '#d8a46a'); // yuvarlak sap ucu
+        const strand = (yy, x) => { const c = ((yy + x) % 3 + 3) % 3; return c === 0 ? '#8a6a2a' : c === 1 ? '#d8b860' : '#b8923a'; };
+        for (let i = 1; i <= 12; i++) { // çalı demeti: bağdan sola doğru açılır, ucu biraz aşağı sarkar
+          const x = O + i, k = 12 - i, half = 2 + Math.round(k * 0.45), cy = hy(O + 12) + Math.round(k * 0.18);
+          if (k < 9) {
+            px(ctx, x, cy - half - 1, 1, half * 2 + 3, K);
+            for (let yy = -half; yy <= half; yy++) px(ctx, x, cy + yy, 1, 1, strand(yy, x));
+          } else { // en uçtaki üç sıra: her çöp farklı uzunlukta biter, uç dağınık görünür
+            for (let yy = -half; yy <= half; yy++) {
+              const len = ((yy * 7 + 30) % 4 + 4) % 4; // bu çöp uca kaç sıra daha uzanır (0-3)
+              if (k - 9 < len) { px(ctx, x, cy + yy, 1, 1, strand(yy, x)); if (k - 9 === len - 1) px(ctx, x - 1, cy + yy, 1, 1, K); }
+              else if (k - 9 === len) px(ctx, x, cy + yy, 1, 1, K);
+            }
+            px(ctx, x, cy - half - 1, 1, 1, K); px(ctx, x, cy + half + 1, 1, 1, K);
+          }
         }
-        px(ctx, 0, hy(12) + 3, 1, 1, '#b8923a'); px(ctx, 0, hy(12) - 2, 1, 1, '#d8b860'); // dağınık çöpler
-        for (const bx of [11, 13]) { px(ctx, bx, hy(bx) - 3, 1, 7, K); px(ctx, bx, hy(bx) - 2, 1, 5, '#c9a24a'); } // altın bağlar
+        const cy0 = hy(O + 12) + 2; px(ctx, O - 1, cy0 + 3, 1, 1, '#b8923a'); px(ctx, O - 1, cy0 - 4, 1, 1, '#d8b860'); // tek tük çöpler
+        for (const bx of [O + 11, O + 13]) { px(ctx, bx, hy(bx) - 3, 1, 7, K); px(ctx, bx, hy(bx) - 2, 1, 5, '#c9a24a'); } // altın bağlar
         if (!iconMode) { // demetin arkasından dökülen ışıltılar
           for (let i = 0; i < 3; i++) {
             const k = (t * 0.7 + i / 3) % 1;
             ctx.globalAlpha = 1 - k;
-            px(ctx, Math.round(2 + i * 3 - k * 2), Math.round(hy(12) + 4 + k * 8), 1, 1, i % 2 ? '#ffe9a0' : '#c7b5ff');
+            px(ctx, Math.round(O + 2 + i * 3 - k * 2), Math.round(hy(O + 12) + 4 + k * 8), 1, 1, i % 2 ? '#ffe9a0' : '#c7b5ff');
             ctx.globalAlpha = 1;
           }
         }
