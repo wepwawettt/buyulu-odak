@@ -225,6 +225,15 @@ const Scene = (() => {
   let friend = null;
   let brew = null; // { level 0..1, color, done } — odadaki iksir demleme
   let pet = null, chart = false; // evcil hayvan bilgisi, duvardaki yıldız haritası
+  // Ortak odada misafirken oda sahibinin odası çizilir: eşyalar, tema, manzara, kitaplık, harita, iksir ve hayvan onun.
+  // Kendi ayarlarımız "own"da saklanır; oda sahibinin odası kalkınca geri gelir. Üstümüzdeki gözlük/şapka hep bizim.
+  const own = { items: [], theme: 'tas', view: 'kale', books: 0, chart: false, brew: null, pet: null };
+  let hostRoom = null;
+  function applyRoom() {
+    const r = hostRoom || own, rebuild = r.theme !== theme || r.view !== view || r.books !== books || r.chart !== chart;
+    items = r.items; theme = r.theme; view = r.view; books = r.books; chart = r.chart; brew = r.brew; pet = r.pet;
+    if (rebuild && bg) buildBg();
+  }
   const FRIEND_X = 86;
   const duo = () => friend && !iconMode;
   const meX = () => (duo() ? 50 : 67);
@@ -601,7 +610,7 @@ const Scene = (() => {
   };
   const outfit = id => OUTFITS[id] || OUTFITS.klasik;
 
-  function drawCharacter(worn = items, outfitId = look.outfit, ox = meX(), lk = look, phase = 0) {
+  function drawCharacter(worn = own.items, outfitId = look.outfit, ox = meX(), lk = look, phase = 0) {
     const of = outfit(outfitId);
     const pal = {
       K: '#1e1726', H: '#2b2540', h: '#453b6b',
@@ -1231,8 +1240,8 @@ const Scene = (() => {
     },
     skyPhase, season,
     setLook(l) { look = { ...look, ...l }; buildBg(); },
-    setItems(list) { items = list; },
-    setTheme(id) { if (THEMES[id] && id !== theme) { theme = id; buildBg(); } },
+    setItems(list) { own.items = list; applyRoom(); },
+    setTheme(id) { if (THEMES[id]) { own.theme = id; applyRoom(); } },
     // Dükkan ikonu: temanın duvarından ve zemininden küçük bir kesit
     themeIcon(id) {
       const saved = theme, full = document.createElement('canvas');
@@ -1243,8 +1252,8 @@ const Scene = (() => {
       out.getContext('2d').drawImage(full, 89, 52, 24, 50, 0, 0, 24, 50);
       return out.toDataURL();
     },
-    setView(id) { if (id !== view) { view = id; if (bg) buildBg(); } },
-    setBooks(n) { if (n !== books) { books = n; if (bg) buildBg(); } }, // init'ten önce gelirse ilk çizimde kullanılır
+    setView(id) { own.view = id; applyRoom(); },
+    setBooks(n) { own.books = n; applyRoom(); }, // init'ten önce gelirse ilk çizimde kullanılır
     // Dükkan ikonu: pencere, o manzarayla
     viewIcon(id) {
       const saved = view, full = document.createElement('canvas');
@@ -1256,9 +1265,35 @@ const Scene = (() => {
       return out.toDataURL();
     },
     setFest(id) { fest = id; },
-    setBrew(b) { brew = b; },
-    setPet(p) { pet = p; },
-    setChart(v) { if (v !== chart) { chart = v; buildBg(); } }, // 5. sınıf ödülü: duvarda yıldız haritası
+    setBrew(b) { own.brew = b; applyRoom(); },
+    setPet(p) { own.pet = p; applyRoom(); },
+    setChart(v) { own.chart = !!v; applyRoom(); }, // 5. sınıf ödülü: duvarda yıldız haritası
+    // Ortak odada oda sahibi olarak misafirlere gönderilen oda düzeni (giyilen gözlük/şapka hariç)
+    ownRoom() {
+      const p = own.pet;
+      return {
+        items: own.items.filter(id => ITEMS[id] && ITEMS[id].layer !== 'char'), theme: own.theme, view: own.view, books: own.books, chart: own.chart,
+        brew: own.brew ? { level: Math.round(own.brew.level * 100) / 100, color: own.brew.color, done: !!own.brew.done } : null,
+        pet: p ? { species: p.species || null, stage: p.stage || 0, sleepy: !!p.sleepy, sad: !!p.sad, ...(p.cape && { cape: p.cape }) } : null,
+      };
+    },
+    // Ortak odada misafirken oda sahibinin odası (ağdan geldiği için burada doğrulanır); null = kendi odam
+    setHostRoom(r) {
+      if (!r) { hostRoom = null; return applyRoom(); }
+      const hex = v => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null);
+      const n = (v, lo, hi) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, Math.floor(+v))) : lo);
+      const b = r.brew, p = r.pet;
+      hostRoom = {
+        items: (Array.isArray(r.items) ? r.items : []).filter(id => ITEMS[id] && ITEMS[id].layer !== 'char'),
+        theme: THEMES[r.theme] ? r.theme : 'tas',
+        view: ['kale', 'gol', 'orman', 'dag', 'deniz'].includes(r.view) ? r.view : 'kale',
+        books: n(r.books, 0, 999), chart: !!r.chart,
+        brew: b && hex(b.color) ? { level: Math.min(1, Math.max(0, +b.level || 0)), color: hex(b.color), done: !!b.done } : null,
+        pet: p && (p.stage === 0 || PET_SPR[p.species]) ? { species: PET_SPR[p.species] ? p.species : null, stage: n(p.stage, 0, 3), sleepy: !!p.sleepy, sad: !!p.sad, ...(hex(p.cape) && { cape: hex(p.cape) }) } : null,
+      };
+      if (!hostRoom.pet?.species) hostRoom.pet = hostRoom.pet && { stage: 0 };
+      applyRoom();
+    },
     drawPet,
     // Arkadaşın görünüşü ağdan geldiği için burada doğrulanır; null = tek kişilik düzen
     setFriend(f) {

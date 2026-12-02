@@ -118,12 +118,15 @@ const Room = (() => {
       name: myName(), look: data.look,
       items: data.equipped.filter(id => id === 'glasses' || id === 'starhat'),
       today: { min: Math.floor(d.sec / 60), pomos: d.pomos },
+      ...(role === 'host' && { room: roomSetup() }), // misafirler oda sahibinin odasını görsün
     };
   }
+  // Oda sahibinin "Odam" düzeni: eşyalar, tema, pencere manzarası, kitaplık, yıldız haritası, iksir ve evcil hayvan
+  const roomSetup = () => Scene.ownRoom();
   // Başkalarından gelen her şey doğrulanır
   function readProfile(m) {
     return {
-      name: clean(m?.name, 16).trim() || 'Büyücü', look: m?.look || {}, items: m?.items,
+      name: clean(m?.name, 16).trim() || 'Büyücü', look: m?.look || {}, items: m?.items, room: m?.room || null,
       today: { min: num(m?.today?.min, 0, 1440, 0), pomos: num(m?.today?.pomos, 0, 200, 0) },
     };
   }
@@ -139,11 +142,12 @@ const Room = (() => {
 
   // Odam'daki masaya bir arkadaş sığar (ilk kişi); harita herkesi gösterir
   function refreshFriends() {
-    const list = isLive() ? others() : [];
+    const list = isLive() ? others().sort((a, b) => (b.id === hostUid) - (a.id === hostUid)) : []; // misafirde oda sahibi başta
     // Oturma sırası: oda sahibi 0, diğerleri uid sırasına göre (her ekranda aynı)
     const ids = isLive() ? [hostUid, ...[uid, ...members.keys()].filter(id => id && id !== hostUid).sort()] : [];
     Castle.setRank(Math.max(0, ids.indexOf(uid)));
     Scene.setFriend(list[0] || null);
+    Scene.setHostRoom(role === 'guest' && isLive() ? members.get(hostUid)?.room || null : null);
     Castle.setOthers(list.map(o => ({ ...o, pos: positions.get(o.id) })));
   }
 
@@ -225,7 +229,7 @@ const Room = (() => {
     roomRef.child('members/' + uid).update({ ...profile() });
     chat = [];
     setStatus('live');
-    toast('Odaya katıldın!');
+    toast('Odaya katıldın! Odam sekmesinde artık oda sahibinin odasındasın.');
     sendPos(true);
   }
 

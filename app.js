@@ -807,6 +807,7 @@ function useView(id) {
   data.window = id;
   Scene.setView(id);
   save();
+  Room.sendProfile(); // ortak odadaki misafirler de görsün
   buildShop();
 }
 
@@ -814,6 +815,7 @@ function useTheme(id) {
   data.theme = id;
   Scene.setTheme(id);
   save();
+  Room.sendProfile();
   buildShop();
 }
 
