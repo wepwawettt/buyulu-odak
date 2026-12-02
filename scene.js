@@ -1172,6 +1172,55 @@ const Scene = (() => {
     }
   }
 
+  // İlmiye: gri sultan papağanı (geriye yatık sarı tepelik, sarı yüz, turuncu yanak, inci desenli kanat, uzun kuyruk).
+  // Pencerenin kenarında oturur; odakta uyur, molada sallanıp şarkı söyler, tıklanınca tepeliğini kabartıp zıplar.
+  const ILMIYE = [
+    '..y.......',
+    '..yy......',
+    '...yyy....',
+    '...KyyYK..',
+    '..KGGYYYK.',
+    '..KGYYEYBK',
+    '..KGYOOBBK',
+    '..KGYOOYK.',
+    '.KGGGYYK..',
+    '.KGGWwGK..',
+    'KGGWwWGK..',
+    'KGGwWwgK..',
+    'KgGWwggK..',
+    '.KggggK...',
+    '.TgK.FF...',
+    'TTK.......',
+    'TK........',
+  ];
+  const ILMIYE_PAL = { K: '#2e2a36', y: '#e0c04a', Y: '#f4dc6a', O: '#e8743a', E: '#141018', B: '#7a7a8a', G: '#9a98a2', g: '#76747e', W: '#ece2b8', w: '#b8b4a8', T: '#5e5c66', F: '#c89a8a' };
+  const ILMIYE_SLEEP = { 0: '..........', 1: '..........', 2: '..yyy.....', 3: '..yKyyYK..', 5: '..KGYYKYBK' }; // tepelik yatık, göz kapalı
+  const ILMIYE_BLINK = { 5: '..KGYYKYBK' };
+  const ILMIYE_UP = { 0: '...y.y....', 1: '...yy.y...', 2: '...yyyy...' }; // tepelik dimdik
+  const ILMIYE_X = 36, ILMIYE_Y = 47;
+  let ilmiyeHop = -9;
+  function drawIlmiye() {
+    const hop = t - ilmiyeHop < 1.2, sleep = state === 'focus' && !hop;
+    const bob = hop ? -Math.round(Math.abs(Math.sin((t - ilmiyeHop) * 9)) * 3) : state === 'break' && Math.sin(t * 5) > 0.3 ? -1 : 0;
+    const over = sleep ? ILMIYE_SLEEP : hop || state === 'break' ? { ...ILMIYE_UP, ...((t % 3.3) < 0.15 ? ILMIYE_BLINK : {}) } : (t % 3.3) < 0.15 ? ILMIYE_BLINK : null;
+    px(ctx, ILMIYE_X + 1, ILMIYE_Y + 15, 7, 1, 'rgba(0,0,0,0.25)'); // pervazdaki gölgesi
+    sprite(ctx, ILMIYE, ILMIYE_PAL, ILMIYE_X, ILMIYE_Y + bob, over);
+    if (state === 'break' || hop) for (let i = 0; i < 2; i++) { // şarkı notaları
+      const k = (t * 0.5 + i * 0.5) % 1;
+      if (!hop && Math.sin(t * 0.8) < 0.2) break; // arada susar
+      ctx.globalAlpha = 1 - k;
+      const nx = Math.round(ILMIYE_X + 10 + k * 5 + Math.sin(k * 6) * 1.5), ny = Math.round(ILMIYE_Y + 2 - k * 12);
+      px(ctx, nx, ny, 1, 3, '#f4dc6a'); px(ctx, nx - 2, ny + 2, 2, 2, '#f4dc6a'); px(ctx, nx + 1, ny, 1, 1, '#f4dc6a');
+      ctx.globalAlpha = 1;
+    }
+    if (sleep && !iconMode) { // uykuda minik "z"
+      const k = (t * 0.4) % 1;
+      ctx.globalAlpha = 1 - k;
+      px(ctx, Math.round(ILMIYE_X + 9 + k * 3), Math.round(ILMIYE_Y + 1 - k * 6), 2, 1, '#d8d0ff');
+      ctx.globalAlpha = 1;
+    }
+  }
+
   function drawOwl() {
     const blink = (t % 4.2) < 0.18;
     sprite(ctx, OWL, OWL_PAL, 118, 17, blink ? OWL_BLINK : null);
@@ -1212,6 +1261,7 @@ const Scene = (() => {
       CANDLES.forEach(drawCandle);
       drawItems('back');
       drawOwl();
+      drawIlmiye();
       drawCharacter();
       if (duo()) drawCharacter(friend.items, friend.look.outfit, FRIEND_X, friend.look, 1.7);
       drawDesk();
@@ -1312,6 +1362,8 @@ const Scene = (() => {
     },
     FRIEND_HEAD: { x: (FRIEND_X + 13) / W, y: 44 / H }, // isim etiketi için oran
     icon,
+    ilmiyeHop() { ilmiyeHop = t; },
+    ILMIYE, ILMIYE_PAL,
     setState(s) { if (s !== state) { state = s; if (s !== 'focus') particles = []; } },
   };
 })();

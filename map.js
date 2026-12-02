@@ -2950,6 +2950,28 @@ const Castle = (() => {
   }
 
   // Evcil hayvan: oyuncunun yürüdüğü yolu birkaç adım geriden izler (duvarlardan geçmez)
+  // İlmiye kalede de seninle: omzunun üstünde uçar, durunca şapkana konar, odakta masada uyur
+  const ILMIYE_FLY = ['.y.....', '.yyY...', '.GYYEB.', 'GGYOY..', 'GWwGG..', 'TGgg...', 'T......'];
+  const ILMIYE_FLAP = { 4: 'GGGGG..', 3: 'WwYOY..' }; // kanat aşağı/yukarı
+  const ilmiye = { x: 0, y: 0, still: 0 };
+  function drawIlmiyeCastle() {
+    const dt = Math.min(0.1, Math.max(0, t - (ilmiye.lt ?? t))); ilmiye.lt = t;
+    const sitting = player.seated, moving = player.moving && !sitting;
+    ilmiye.still = moving ? 0 : ilmiye.still + dt;
+    const landed = sitting || ilmiye.still > 1.2, side = player.dir === 'left' ? 1 : -1;
+    // uçarken başının üstünde arkada, durunca omzuna konar
+    const tx = player.x + (landed ? side * 5 : side * 8), ty = player.y - (landed ? 5 : 17);
+    if (Math.hypot(ilmiye.x - tx, ilmiye.y - ty) > 80) Object.assign(ilmiye, { x: tx, y: ty }); // merdiven vb.
+    ilmiye.x += (tx - ilmiye.x) * Math.min(1, dt * 5); ilmiye.y += (ty - ilmiye.y) * Math.min(1, dt * 5);
+    const perched = landed && Math.hypot(ilmiye.x - tx, ilmiye.y - ty) < 1.5;
+    const X = Math.round(ilmiye.x - cam.x) - 3, Y = Math.round(ilmiye.y - cam.y + (perched ? 0 : Math.sin(t * 6) * 1.5)) - 5;
+    if (X < -10 || X > VW + 10 || Y < -10 || Y > VH + 10) return;
+    if (!perched) px(ctx, X + 1, Math.round(player.y - cam.y) - 1, 4, 1, 'rgba(40,25,30,0.15)');
+    const flap = !perched && Math.floor(t * 10) % 2;
+    sprite(ctx, ILMIYE_FLY, Scene.ILMIYE_PAL, X, Y, player.dir === 'left', flap ? ILMIYE_FLAP : null);
+    if (sitting && focusing() && Math.sin(t * 1.5) > 0.6) px(ctx, X + 6, Y - 2, 2, 1, '#d8d0ff'); // uyuyor
+  }
+
   const petFollow = { x: 0, y: 0, trail: [] };
   function updatePet() {
     const tr = petFollow.trail, lastP = tr[tr.length - 1];
@@ -3283,6 +3305,7 @@ const Castle = (() => {
     drawLake(); drawGrounds(); drawCamp(); drawPlot(); drawWinter(); drawRooms(); drawPetals(); drawMagicGarden(); drawGlasses(); drawRings(); drawBalls(); drawOwlHearts(); drawHunt(); drawTrophies();
     const actors = [...NPCS.filter(n => !FREE_FLYERS.has(n.kind)), player, petActor, ...othersMap.values(), ...roamers, ...CAMP_PROPS].sort((a, b) => a.y - b.y);
     for (const a of actors) drawActor(a);
+    drawIlmiyeCastle(); // İlmiye omzunun üstünde
     if (player.seated && Math.sin(t * 5) > 0.3) px(ctx, Math.round(player.x - cam.x + 5), Math.round(player.y - cam.y - 2), 1, 1, '#ffe9a0');
     for (const n of NPCS) if (n.seat && Math.sin(t * 5 + n.x) > 0.3) px(ctx, Math.round(n.x - cam.x + 5), Math.round(n.y - cam.y - 2), 1, 1, '#ffe9a0');
     CANDLES.forEach(([cx, cy], i) => drawCandle(cx, cy, i * 1.3));

@@ -435,6 +435,7 @@ const Odam = (() => {
   // ---------- Tıklanabilir eşyalar ----------
   // Sahne 160x120 mantıksal piksel; alanlar [x0, y0, x1, y1]
   const SPOTS = [
+    { area: [35, 44, 47, 64], label: 'İlmiye · sultan papağanın', act: ilmiye },
     { area: [116, 15, 128, 27], label: 'Baykuş · ortak oda', act: () => togglePanel(roomDlg, Room.renderPanel) },
     { area: [107, 66, 120, 81], label: 'İksir şişesi · iksir demle', act: () => togglePanel($('brewDlg'), renderBrew) },
     { area: [2, 80, 28, 108], label: 'Kazan · iksir demle', act: () => togglePanel($('brewDlg'), renderBrew), when: () => data.equipped.includes('cauldron') },
@@ -448,6 +449,28 @@ const Odam = (() => {
     { area: [4, 100, 27, 119], label: 'Evcil hayvanın', act: () => Pet.click() },
     { area: [32, 82, 128, 100], label: 'Masa · görevlerin', act: () => { jump(document.querySelector('.tasks')); setTimeout(() => $('taskInput').focus(), 400); } },
   ];
+  // İlmiye: tıklayınca zıplar, tepeliğini kabartır, ıslık çalar ve bir şey söyler
+  const ILMIYE_LINES = [
+    'İlmiye tepeliğini kabarttı: "Cik cik! Çalışıyor musun?"',
+    'İlmiye ıslıkla bir şarkı tutturdu. 🎶',
+    'İlmiye başını yana eğip sana baktı. Sanırım biraz kuş yemi istiyor.',
+    'İlmiye kanatlarını açıp gerindi.',
+    'İlmiye: "Fiyuuu-fit!" (Bu bir moral ıslığıydı.)',
+    'İlmiye pencereden dışarıyı izliyor; baykuşlarla arası iyi.',
+  ];
+  function ilmiye() {
+    Scene.ilmiyeHop();
+    const focus = running && mode === 'focus';
+    toast(focus ? 'İlmiye bir gözünü açtı, sonra yine uyudu. Odaklanmaya devam!' : ILMIYE_LINES[Math.floor(Math.random() * ILMIYE_LINES.length)]);
+    const c = data.settings.sound && audio();
+    if (!c || focus) return;
+    [0, 0.14, 0.32].forEach((d, i) => { // sultan papağanı ıslığı
+      const o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + d;
+      o.type = 'sine'; o.frequency.setValueAtTime([1900, 2300, 1700][i], t0); o.frequency.exponentialRampToValueAtTime([2500, 2900, 2600][i], t0 + 0.11);
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.06, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.14);
+      o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + 0.16);
+    });
+  }
   // Kitaplık: her 2 saat odak bir kitap (her 10. altın sırtlı, her 25. ışıldar)
   function shelfInfo() {
     const sec = Object.values(data.days).reduce((a, d) => a + (d.sec || 0), 0), n = Math.floor(sec / 7200);
