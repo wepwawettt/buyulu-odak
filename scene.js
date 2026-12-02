@@ -769,19 +769,32 @@ const Scene = (() => {
       },
     },
     broom: {
-      layer: 'back', box: [0, 65, 36, 14],
+      layer: 'back', box: [0, 62, 40, 18],
       draw() {
-        const y = 73, b = iconMode ? 0 : Math.round(Math.sin(t * 1.4) * 0.6); // büyülü süpürge askıda bile hafifçe kıpırdar
-        for (const kx of [12, 26]) { px(ctx, kx, y + 1, 2, 3, '#1e1726'); px(ctx, kx, y + 2, 2, 1, '#c9a24a'); px(ctx, kx - 1, y + 3, 4, 1, '#a8802a'); } // pirinç askılar
-        px(ctx, 10, y - 2 + b, 22, 4, '#1e1726'); px(ctx, 31, y - 3 + b, 2, 2, '#1e1726'); // sap (dış hat), ucu hafif kıvrık
-        px(ctx, 11, y - 1 + b, 20, 1, '#c08a58'); px(ctx, 11, y + b, 20, 1, '#8a5a34'); px(ctx, 31, y - 2 + b, 1, 1, '#c08a58');
-        px(ctx, 8, y - 3 + b, 3, 6, '#1e1726'); px(ctx, 9, y - 2 + b, 1, 4, '#c9a24a'); // bağ
-        for (let k = 0; k < 8; k++) { // çalı demeti, sola doğru açılır
-          const h = 4 + Math.floor(k * 0.8);
-          px(ctx, 8 - k, y - 1 - Math.floor(h / 2) + b, 1, h, '#1e1726');
-          px(ctx, 8 - k, y - Math.floor(h / 2) + b, 1, h - 2, k % 2 ? '#d8b050' : '#a8803a');
+        // Pencerenin altında, kazanın üstünde hafifçe eğik süzülen uçan süpürge: boğumlu tahta sap, altın bağlı dolgun çalı demeti
+        const b = iconMode ? 0 : Math.round(Math.sin(t * 1.6) * 1.2), K = '#1e1726';
+        const hy = x => 72 - Math.round((x - 12) * 0.16) + b; // sap sağa doğru hafifçe yükselir
+        for (let x = 12; x <= 34; x++) { // sap (masadaki kitaplara değmesin diye 34'te biter)
+          const y = hy(x) - (x >= 33 ? 1 : 0); // ucu hafif kıvrık
+          px(ctx, x, y - 1, 1, 4, K);
+          px(ctx, x, y, 1, 1, x % 7 === 3 ? '#8a5a34' : '#c8925a'); px(ctx, x, y + 1, 1, 1, x % 7 === 3 ? '#5a3820' : '#8a5a34');
         }
-        if (!iconMode && Math.sin(t * 4) > 0.6) px(ctx, 12 + Math.floor(t * 3) % 18, y - 3 + b, 1, 1, '#ffe9a0'); // ışıltı
+        px(ctx, 35, hy(34) - 2, 1, 3, K);
+        for (let x = 1; x <= 12; x++) { // çalı demeti: bağdan sola doğru açılır, ucu biraz aşağı sarkar
+          const k = 12 - x, half = 2 + Math.round(k * 0.45), cy = hy(12) + Math.round(k * 0.18);
+          px(ctx, x, cy - half - 1, 1, half * 2 + 3, K);
+          for (let yy = -half; yy <= half; yy++) px(ctx, x, cy + yy, 1, 1, (yy + x) % 3 === 0 ? '#8a6a2a' : (yy + x) % 3 === 1 ? '#d8b860' : '#b8923a');
+        }
+        px(ctx, 0, hy(12) + 3, 1, 1, '#b8923a'); px(ctx, 0, hy(12) - 2, 1, 1, '#d8b860'); // dağınık çöpler
+        for (const bx of [11, 13]) { px(ctx, bx, hy(bx) - 3, 1, 7, K); px(ctx, bx, hy(bx) - 2, 1, 5, '#c9a24a'); } // altın bağlar
+        if (!iconMode) { // demetin arkasından dökülen ışıltılar
+          for (let i = 0; i < 3; i++) {
+            const k = (t * 0.7 + i / 3) % 1;
+            ctx.globalAlpha = 1 - k;
+            px(ctx, Math.round(2 + i * 3 - k * 2), Math.round(hy(12) + 4 + k * 8), 1, 1, i % 2 ? '#ffe9a0' : '#c7b5ff');
+            ctx.globalAlpha = 1;
+          }
+        }
       },
     },
     cauldron: {

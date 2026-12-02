@@ -57,7 +57,7 @@ const SHOP = [
   { id: 'wand',      name: 'Sihirli Asa',      price: 7,  desc: 'Odaklanırken ucu parıldar.' },
   { id: 'cat',       name: 'Kara Kedi',        price: 8,  desc: 'Masanın önünde nöbet tutar.' },
   { id: 'chest',     name: 'Okul Sandığı',     price: 9,  desc: 'Deri kaplı, pirinç köşeli, kayışlı eski sandık.' },
-  { id: 'broom',     name: 'Uçan Süpürge',     price: 10, desc: 'Pencerenin altında askısında hafifçe kıpırdar.' },
+  { id: 'broom',     name: 'Uçan Süpürge',     price: 10, desc: 'Pencerenin altında havada süzülür, çalılarından ışıltı dökülür.' },
   { id: 'clock',     name: 'Sihirli Saat',     price: 11, desc: 'Gerçek saati gösterir; tepesinde ay kayar.' },
   { id: 'cauldron',  name: 'Fokurdayan Kazan', price: 12, desc: 'Yeşil iksir hep kaynar.' },
   { id: 'ghost',     name: 'Dost Hayalet',     price: 14, desc: 'Fırfırlı yakalı, yarı saydam şato hayaleti.' },
