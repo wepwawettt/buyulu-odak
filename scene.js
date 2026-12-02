@@ -818,9 +818,14 @@ const Scene = (() => {
       draw() {
         if (duo()) { ctx.save(); ctx.translate(-16, -9); }
         const pulse = iconMode ? 0.6 : (Math.sin(t * 1.6) + 1) / 2;
-        if (!iconMode) { ctx.globalAlpha = 0.18 + 0.15 * pulse; px(ctx, 56, 67, 11, 10, '#a890ff'); ctx.globalAlpha = 1; } // hale
-        px(ctx, 56, 78, 10, 2, '#1e1726'); px(ctx, 57, 78, 8, 1, '#c9a24a'); px(ctx, 57, 79, 8, 1, '#8a6a3a'); // kaide
-        px(ctx, 56, 79, 2, 1, '#c9a24a'); px(ctx, 64, 79, 2, 1, '#c9a24a'); px(ctx, 59, 77, 4, 1, '#a8802a'); // pençeler, boyun
+        if (!iconMode) { // kürenin çevresinde yuvarlak hale
+          ctx.globalAlpha = 0.12 + 0.12 * pulse;
+          for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (x * x + y * y <= 34) px(ctx, 61 + x, 72 + y, 1, 1, '#a890ff');
+          ctx.globalAlpha = 1;
+        }
+        // kaide, boyun ve pençeler kürenin ortasına (x = 61) göre simetrik
+        px(ctx, 56, 78, 11, 2, '#1e1726'); px(ctx, 57, 78, 9, 1, '#c9a24a'); px(ctx, 57, 79, 9, 1, '#8a6a3a'); // kaide
+        px(ctx, 56, 79, 2, 1, '#c9a24a'); px(ctx, 65, 79, 2, 1, '#c9a24a'); px(ctx, 59, 77, 5, 1, '#a8802a'); // pençeler, boyun
         for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
           const dx = x - 4, dy = y - 4, d = dx * dx + dy * dy;
           if (d > 18) continue;
