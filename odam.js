@@ -435,7 +435,7 @@ const Odam = (() => {
   // ---------- Tıklanabilir eşyalar ----------
   // Sahne 160x120 mantıksal piksel; alanlar [x0, y0, x1, y1]
   const SPOTS = [
-    { area: [35, 44, 47, 64], label: 'İlmiye · sultan papağanın', act: ilmiye },
+    { area: [35, 44, 47, 64], get label() { return Scene.companion() === 'cuneyt' ? 'Cüneyt · muhabbet kuşun' : 'İlmiye · sultan papağanın'; }, act: ilmiye },
     { area: [116, 15, 128, 27], label: 'Baykuş · ortak oda', act: () => togglePanel(roomDlg, Room.renderPanel) },
     { area: [107, 66, 120, 81], label: 'İksir şişesi · iksir demle', act: () => togglePanel($('brewDlg'), renderBrew) },
     { area: [2, 80, 28, 108], label: 'Kazan · iksir demle', act: () => togglePanel($('brewDlg'), renderBrew), when: () => data.equipped.includes('cauldron') },
@@ -458,10 +458,17 @@ const Odam = (() => {
     'İlmiye: "Fiyuuu-fit!" (Bu bir moral ıslığıydı.)',
     'İlmiye pencereden dışarıyı izliyor; baykuşlarla arası iyi.',
   ];
+  const CUNEYT_LINES = [
+    'Cüneyt cıvıl cıvıl öttü: "Cik! Cik cik!" Çok önemli bir şey anlatıyor.',
+    'Cüneyt pencere camındaki yansımasına laf attı.',
+    'Cüneyt başını yana eğip seni dinliyor.',
+    'Cüneyt tüylerini kabartıp küçük beyaz bir top gibi oldu.',
+    'Cüneyt gagasını tıkırdatıp sana selam verdi.',
+  ];
   function ilmiye() {
     Scene.ilmiyeHop();
-    const focus = running && mode === 'focus';
-    toast(focus ? 'İlmiye bir gözünü açtı, sonra yine uyudu. Odaklanmaya devam!' : ILMIYE_LINES[Math.floor(Math.random() * ILMIYE_LINES.length)]);
+    const focus = running && mode === 'focus', cun = Scene.companion() === 'cuneyt', name = cun ? 'Cüneyt' : 'İlmiye', lines = cun ? CUNEYT_LINES : ILMIYE_LINES;
+    toast(focus ? `${name} bir gözünü açtı, sonra yine uyudu. Odaklanmaya devam!` : lines[Math.floor(Math.random() * lines.length)]);
     const c = data.settings.sound && audio();
     if (!c || focus) return;
     [0, 0.14, 0.32].forEach((d, i) => { // sultan papağanı ıslığı

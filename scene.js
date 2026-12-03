@@ -227,11 +227,11 @@ const Scene = (() => {
   let pet = null, chart = false; // evcil hayvan bilgisi, duvardaki yıldız haritası
   // Ortak odada misafirken oda sahibinin odası çizilir: eşyalar, tema, manzara, kitaplık, harita, iksir ve hayvan onun.
   // Kendi ayarlarımız "own"da saklanır; oda sahibinin odası kalkınca geri gelir. Üstümüzdeki gözlük/şapka hep bizim.
-  const own = { items: [], theme: 'tas', view: 'kale', books: 0, chart: false, brew: null, pet: null };
+  const own = { items: [], theme: 'tas', view: 'kale', books: 0, chart: false, brew: null, pet: null, companion: 'ilmiye' };
   let hostRoom = null;
   function applyRoom() {
     const r = hostRoom || own, rebuild = r.theme !== theme || r.view !== view || r.books !== books || r.chart !== chart;
-    items = r.items; theme = r.theme; view = r.view; books = r.books; chart = r.chart; brew = r.brew; pet = r.pet;
+    items = r.items; theme = r.theme; view = r.view; books = r.books; chart = r.chart; brew = r.brew; pet = r.pet; companion = r.companion || 'ilmiye';
     if (rebuild && bg) buildBg();
   }
   const FRIEND_X = 86;
@@ -1257,9 +1257,33 @@ const Scene = (() => {
   const ILMIYE_SLEEP = { 0: '..........', 1: '..........', 2: '..yyy.....', 3: '..yKyyYK..', 5: '..KGYYKYBK' }; // tepelik yatık, göz kapalı
   const ILMIYE_BLINK = { 5: '..KGYYKYBK' };
   const ILMIYE_UP = { 0: '...y.y....', 1: '...yy.y...', 2: '...yyyy...' }; // tepelik dimdik
+  // Cüneyt: beyaz muhabbet kuşu (mavi burun, sarı gaga, kanatlarında hafif gri çizgiler, pembe ayaklar)
+  const CUNEYT = [
+    '...KKKK...',
+    '..KWWWWK..',
+    '.KWWWWWWK.',
+    '.KWWWWEWK.',
+    '.KWWWWWCCK',
+    '.KWWWWWBK.',
+    '..KWWWWBK.',
+    '.KWWgWWWK.',
+    'KWWgwgWWK.',
+    'KWgwgwWbK.',
+    'KWWgwWbbK.',
+    '.KWWWbbK..',
+    '..KKFKFK..',
+    '..KWW.....',
+    '.KWW......',
+    '.KW.......',
+  ];
+  const CUNEYT_PAL = { K: '#3a3a4a', W: '#f6f6f8', w: '#dcdce4', g: '#9a9aaa', b: '#c4d0e8', C: '#6a6ad0', B: '#f0c030', E: '#141018', F: '#e8a8b0', T: '#e8e8f0' };
+  const CUNEYT_SLEEP = { 3: '.KWWWWKWK.' }, CUNEYT_BLINK = { 3: '.KWWWWKWK.' };
+  const BIRD_PAL = { ilmiye: { ...ILMIYE_PAL, W: '#ece2b8' }, cuneyt: CUNEYT_PAL };
+  let companion = 'ilmiye';
   const ILMIYE_X = 36, ILMIYE_Y = 47;
   let ilmiyeHop = -9;
   function drawIlmiye() {
+    if (companion === 'cuneyt') return drawCuneyt();
     const hop = t - ilmiyeHop < 1.2, sleep = state === 'focus' && !hop;
     const bob = hop ? -Math.round(Math.abs(Math.sin((t - ilmiyeHop) * 9)) * 3) : state === 'break' && Math.sin(t * 5) > 0.3 ? -1 : 0;
     const over = sleep ? ILMIYE_SLEEP : hop || state === 'break' ? { ...ILMIYE_UP, ...((t % 3.3) < 0.15 ? ILMIYE_BLINK : {}) } : (t % 3.3) < 0.15 ? ILMIYE_BLINK : null;
@@ -1279,6 +1303,23 @@ const Scene = (() => {
       px(ctx, Math.round(ILMIYE_X + 9 + k * 3), Math.round(ILMIYE_Y + 1 - k * 6), 2, 1, '#d8d0ff');
       ctx.globalAlpha = 1;
     }
+  }
+
+  function drawCuneyt() { // pervazda Cüneyt: odakta uyur, molada sallanıp öter, tıklanınca zıplar
+    const hop = t - ilmiyeHop < 1.2, sleep = state === 'focus' && !hop;
+    const bob = hop ? -Math.round(Math.abs(Math.sin((t - ilmiyeHop) * 10)) * 3) : state === 'break' && Math.sin(t * 6) > 0.3 ? -1 : 0;
+    const over = sleep ? CUNEYT_SLEEP : (t % 2.9) < 0.15 ? CUNEYT_BLINK : null;
+    px(ctx, ILMIYE_X + 1, ILMIYE_Y + 15, 7, 1, 'rgba(0,0,0,0.25)');
+    sprite(ctx, CUNEYT, CUNEYT_PAL, ILMIYE_X, ILMIYE_Y - 1 + bob, over);
+    if (state === 'break' || hop) for (let i = 0; i < 2; i++) { // cıvıltı notaları
+      if (!hop && Math.sin(t * 0.9) < 0.2) break;
+      const k = (t * 0.6 + i * 0.5) % 1;
+      ctx.globalAlpha = 1 - k;
+      const nx = Math.round(ILMIYE_X + 10 + k * 5), ny = Math.round(ILMIYE_Y + 2 - k * 12);
+      px(ctx, nx, ny, 1, 3, '#c8d8ff'); px(ctx, nx - 2, ny + 2, 2, 2, '#c8d8ff');
+      ctx.globalAlpha = 1;
+    }
+    if (sleep && !iconMode) { const k = (t * 0.4) % 1; ctx.globalAlpha = 1 - k; px(ctx, Math.round(ILMIYE_X + 9 + k * 3), Math.round(ILMIYE_Y + 1 - k * 6), 2, 1, '#d8d0ff'); ctx.globalAlpha = 1; }
   }
 
   function drawOwl() {
@@ -1385,6 +1426,7 @@ const Scene = (() => {
         items: own.items.filter(id => ITEMS[id] && ITEMS[id].layer !== 'char'), theme: own.theme, view: own.view, books: own.books, chart: own.chart,
         brew: own.brew ? { level: Math.round(own.brew.level * 100) / 100, color: own.brew.color, done: !!own.brew.done } : null,
         pet: p ? { species: p.species || null, stage: p.stage || 0, sleepy: !!p.sleepy, sad: !!p.sad, ...(p.cape && { cape: p.cape }) } : null,
+        companion: own.companion,
       };
     },
     // Ortak odada misafirken oda sahibinin odası (ağdan geldiği için burada doğrulanır); null = kendi odam
@@ -1397,7 +1439,7 @@ const Scene = (() => {
         items: (Array.isArray(r.items) ? r.items : []).filter(id => ITEMS[id] && ITEMS[id].layer !== 'char'),
         theme: THEMES[r.theme] ? r.theme : 'tas',
         view: ['kale', 'gol', 'orman', 'dag', 'deniz'].includes(r.view) ? r.view : 'kale',
-        books: n(r.books, 0, 999), chart: !!r.chart,
+        books: n(r.books, 0, 999), chart: !!r.chart, companion: r.companion === 'cuneyt' ? 'cuneyt' : 'ilmiye',
         brew: b && hex(b.color) ? { level: Math.min(1, Math.max(0, +b.level || 0)), color: hex(b.color), done: !!b.done } : null,
         pet: p && (p.stage === 0 || PET_SPR[p.species]) ? { species: PET_SPR[p.species] ? p.species : null, stage: n(p.stage, 0, 3), sleepy: !!p.sleepy, sad: !!p.sad, ...(hex(p.cape) && { cape: hex(p.cape) }) } : null,
       };
@@ -1423,7 +1465,9 @@ const Scene = (() => {
     FRIEND_HEAD: { x: (FRIEND_X + 13) / W, y: 44 / H }, // isim etiketi için oran
     icon,
     ilmiyeHop() { ilmiyeHop = t; },
-    ILMIYE, ILMIYE_PAL,
+    ILMIYE, ILMIYE_PAL, BIRD_PAL,
+    setCompanion(id) { own.companion = id === 'cuneyt' ? 'cuneyt' : 'ilmiye'; applyRoom(); },
+    companion: () => companion,
     setState(s) { if (s !== state) { state = s; if (s !== 'focus') particles = []; } },
   };
 })();
