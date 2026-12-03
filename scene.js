@@ -1271,7 +1271,7 @@ const Scene = (() => {
     'KWgwgwWbK.',
     'KWWgwWbbK.',
     '.KWWWbbK..',
-    '..KKFKFK..',
+    '..KWWFKF..', // kuyruk gövdeden kesintisiz iner, ayaklar onun sağında
     '..KWW.....',
     '.KWW......',
     '.KW.......',
