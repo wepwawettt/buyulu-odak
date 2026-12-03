@@ -3084,9 +3084,9 @@ const Castle = (() => {
     data.companion = id; save(); render();
     say(b.name, `${b.name} artık seninle geliyor! ${old} ağaçta bekleyecek.`, at0, 5);
   }
-  function birdSprite(id, X, Y, flip, over) { // koyu dış hat + kuş: yeşil yaprakların ve açık zeminin üstünde belli olsun
+  function birdSprite(id, X, Y, flip, over, outline) { // ağaçtayken koyu dış hat (yaprakların üstünde belli olsun); omzunda ve uçarken hatsız, daha sevimli
     const f = BIRD_FLY[id], sil = f.rows.map((r, i) => (over && over[i]) || r), K = { ...Object.fromEntries([...'yYGgWwTOEBC'].map(ch => [ch, '#1e1726'])) };
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) sprite(ctx, sil, K, X + dx, Y + dy, flip);
+    if (outline) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) sprite(ctx, sil, K, X + dx, Y + dy, flip);
     sprite(ctx, f.rows, Scene.BIRD_PAL[id], X, Y, flip, over);
   }
   function drawBirds() {
@@ -3097,7 +3097,7 @@ const Castle = (() => {
       Object.assign(st, { x: bx, y: by, ready: true, wasHome: true, transit: false });
       const X = Math.round(bx - cam.x) - 3, Y = Math.round(by - cam.y) - 5;
       if (X < -10 || X > VW + 10 || Y < -10 || Y > VH + 10) continue;
-      birdSprite(id, X, Y, bx > TREE[0] * T + 8);
+      birdSprite(id, X, Y, bx > TREE[0] * T + 8, null, true);
     }
     const st = birdSt[comp], f = BIRD_FLY[comp];
     const dt = Math.min(0.1, Math.max(0, t - (st.lt ?? t))); st.lt = t;
@@ -3123,7 +3123,7 @@ const Castle = (() => {
     if (!perched && !home) px(ctx, X + 1, Math.round(player.y - cam.y) - 1, 4, 1, 'rgba(40,25,30,0.15)');
     const flap = !perched && Math.floor(t * 10) % 2;
     const flip = st.transit ? tx < st.x : home ? tx > TREE[0] * T + 8 : player.dir === 'left';
-    birdSprite(comp, X, Y, flip, flap ? f.flap : null);
+    birdSprite(comp, X, Y, flip, flap ? f.flap : null, home && perched); // dış hat yalnız ağaçtaki dalında
     if (sitting && focusing() && Math.sin(t * 1.5) > 0.6) px(ctx, X + 6, Y - 2, 2, 1, '#d8d0ff'); // uyuyor
   }
   // Kuşhane süsleri: gökyüzünü gösteren kubbe camı, asılı fenerler, yerde tohumlar ve tüyler, gündüz ışık huzmeleri
