@@ -132,7 +132,7 @@ const Room = (() => {
   }
   function readPos(p) {
     return {
-      x: num(p?.x, 0, 2000, 0), y: num(p?.y, 0, 2000, 0),
+      x: num(p?.x, 0, 2000, 0), y: num(p?.y, -400, 2000, 0), // kuzey kanadı negatif y
       dir: ['up', 'down', 'left', 'right'].includes(p?.dir) ? p.dir : 'down',
       moving: !!p?.moving, seated: !!p?.seated,
     };

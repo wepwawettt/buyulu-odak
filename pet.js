@@ -12,7 +12,7 @@ const Pet = (() => {
     anka: { name: 'Anka Kuşu', w: 3, rare: 'Çok nadir' },
   };
   const STAGES = [
-    { name: 'Yumurta', h: 0 }, { name: 'Yavru', h: 1 }, { name: 'Genç', h: 10 }, { name: 'Yetişkin', h: 30 },
+    { name: 'Yumurta', h: 0 }, { name: 'Yavru', h: 1 }, { name: 'Genç', h: 4 }, { name: 'Yetişkin', h: 12 }, // saat cinsinden toplam odak
   ];
   const EGG_PRICE = 25;
   const newEgg = () => ({ id: Date.now().toString(36), sec: 0, species: null, name: '', last: todayKey() });
