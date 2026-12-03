@@ -50,13 +50,18 @@ const Castle = (() => {
   put([[27, 1], [30, 1]], 'W'); put([[32, 8]], 'x'); put([[25, 8]], 'n');
   // Yoldaşlar Odası (kuzey kanadı, kulenin üstü): kuledeki baykuş tüneklerinin arasından bir kapıyla çıkılır.
   //   '>' İlmiye'nin tüneği (oyun içi tahta tünek, yem kabı)  '<' yoldaş minderi
+  //   ';' kadife koltuk  ':' kedi tırmalama kulesi  '{' yem ve su kapları  '}' oyuncak sepeti  '"' taş su teknesi
   fill(24, -8, 34, -1, ',');
   put([[26, -9], [32, -9]], 'W'); fill(29, -9, 30, -9, 'V');
-  fill(27, -6, 32, -3, 'u');
+  put([[24, -9], [34, -9]], 'P'); put([[28, -9], [31, -9]], 'i');   // yoldaş portreleri, şömine yanında meşaleler
+  fill(27, -5, 32, -2, 'u');                                         // halı
   put([[29, 0], [29, 1]], 'D');
-  put([[25, -7]], '>');
-  put([[33, -7], [33, -3], [25, -3]], '<');
-  put([[24, -8], [34, -8]], 'n'); put([[24, -5], [34, -5]], 'Y'); put([[34, -1]], 'x');
+  put([[25, -7]], '>');                                              // İlmiye'nin tüneği
+  put([[28, -7], [31, -7]], ';');                                    // şöminenin iki yanında koltuklar
+  put([[29, -7], [25, -3], [33, -4]], '<');                          // minderler (biri şöminenin önünde)
+  put([[27, -8], [33, -8]], 'J');                                    // ödül/yem kavanozları
+  put([[24, -8], [34, -8]], 'n'); put([[24, -5], [34, -6]], 'Y');
+  put([[34, -2]], ':'); put([[24, -2]], '"'); put([[27, -1]], '{'); put([[32, -1]], '}'); put([[34, -1]], 'x');
   // Koridor
   fill(1, 10, 32, 11, '.');
   fill(2, 10, 31, 11, 'r');
@@ -173,7 +178,7 @@ const Castle = (() => {
   fill(47, 24, 49, 25, '0'); put([[46, 26]], '1'); put([[43, 25]], '2'); put([[48, 27]], '3');
   put([[49, 27]], '^'); put([[44, 26], [45, 27], [44, 28], [47, 28]], 'f');
 
-  const SOLID = new Set(['<', '>', '0', '1', '2', '3', '4', '9', '@', '[', '5', '6', '7', '!', '?', '|', '(', '$', '=', '&', '+', '*', '^', 'E', 'R', 'b', 'M', 'N', 'C', 'Z', '#', 'W', 'P', 'i', 'V', 'G', 'S', 'B', 'd', 'T', 'H', 'h', 'w', 'F', 't', 'o', 'c', 'J', 'L', 'm', 'K', 'Y', 'A', 'n', 'x', 'z', 'e', 'l', 'X', 'O']);
+  const SOLID = new Set([';', ':', '{', '}', '"', '<', '>', '0', '1', '2', '3', '4', '9', '@', '[', '5', '6', '7', '!', '?', '|', '(', '$', '=', '&', '+', '*', '^', 'E', 'R', 'b', 'M', 'N', 'C', 'Z', '#', 'W', 'P', 'i', 'V', 'G', 'S', 'B', 'd', 'T', 'H', 'h', 'w', 'F', 't', 'o', 'c', 'J', 'L', 'm', 'K', 'Y', 'A', 'n', 'x', 'z', 'e', 'l', 'X', 'O']);
   const LOCKS = { Q: { name: 'Gözlemevi', open: () => Levels.observatory(), lv: () => Levels.OBSERVATORY },
     U: { name: 'Gizli Kütüphane', open: () => Levels.library(), lv: () => Levels.LIBRARY } };
   const isWall = ch => ch === '#' || ch === 'W' || ch === 'P' || ch === 'i' || ch === 'V';
@@ -208,7 +213,8 @@ const Castle = (() => {
   const SEAT_OFF = { up: [0, -7], right: [4, -3], left: [-4, -3] };
   const seatOff = s => SEAT_OFF[s[2] || 'up'];
   const CANDLES = [[12.3, 4.2], [14.2, 5.4], [16.2, 4.4], [18.1, 4.6], [19.8, 5.6], [22.3, 4.4], [13.6, 7.8], [20.6, 7.9],
-    [16.4, 6.6], [18.4, 7.2], [11.6, 6.3], [23.4, 6.5], [15.2, 3.4], [21, 3.3], [13.5, 2.6], [20.4, 2.4]];
+    [16.4, 6.6], [18.4, 7.2], [11.6, 6.3], [23.4, 6.5], [15.2, 3.4], [21, 3.3], [13.5, 2.6], [20.4, 2.4],
+    [27.4, -4.6], [30.2, -3.8], [32.4, -5.0]]; // son üçü Yoldaşlar Odası'nda halının üstünde
   const BANNERS = HALL_TABLES.map(x => [x, HALL_HOUSE[x]]);
 
   // ---------- Minik yuvarlak karakter sprite'ları (12x12) ----------
@@ -698,6 +704,40 @@ const Castle = (() => {
           px(c, X + 5, Y + 10, 6, 2, '#c9a24a');
           disc(c, X + 8, Y + 6, 4, (d, dx, dy) => (dx + dy < -2 ? '#e8e0ff' : '#a890e0'));
           break;
+        case ';': // kadife koltuk: yüksek arkalık, yuvarlak kollar, altın düğmeler (şömineye bakar)
+          floorWood(c, X, Y, x, y);
+          px(c, X + 1, Y + 2, 14, 13, '#2a1420'); px(c, X + 2, Y + 3, 12, 6, '#7a2a3a'); px(c, X + 2, Y + 3, 12, 1, '#9a3a4a'); // arkalık
+          px(c, X + 4, Y + 5, 1, 1, '#c9a24a'); px(c, X + 8, Y + 5, 1, 1, '#c9a24a'); px(c, X + 11, Y + 5, 1, 1, '#c9a24a');
+          px(c, X + 1, Y + 8, 3, 6, '#8a3446'); px(c, X + 12, Y + 8, 3, 6, '#8a3446'); px(c, X + 1, Y + 8, 3, 1, '#a84a5a'); px(c, X + 12, Y + 8, 3, 1, '#a84a5a'); // kollar
+          px(c, X + 4, Y + 9, 8, 4, '#6a2232'); px(c, X + 4, Y + 9, 8, 1, '#8a3446'); // oturak
+          px(c, X + 2, Y + 14, 2, 1, '#3a2418'); px(c, X + 12, Y + 14, 2, 1, '#3a2418');
+          break;
+        case ':': // kedi tırmalama kulesi: ip sarılı direk, iki raf ve sarkan ponpon
+          floorWood(c, X, Y, x, y);
+          px(c, X + 2, Y + 13, 12, 3, '#3a2418'); px(c, X + 3, Y + 13, 10, 1, '#c8a878');
+          px(c, X + 6, Y + 1, 4, 13, '#3a2418'); for (let k = 2; k < 13; k += 2) px(c, X + 7, Y + k, 2, 1, k % 4 ? '#d8c09a' : '#b89a72'); // ip sarılı direk
+          px(c, X + 2, Y + 6, 12, 3, '#3a2418'); px(c, X + 3, Y + 6, 10, 1, '#c8a878');
+          px(c, X + 3, Y, 10, 2, '#3a2418'); px(c, X + 4, Y, 8, 1, '#c8a878');
+          px(c, X + 12, Y + 9, 1, 3, '#8a7a6a'); px(c, X + 11, Y + 12, 3, 2, '#e06a8a'); // ponpon
+          break;
+        case '{': // yem ve su kapları
+          floorWood(c, X, Y, x, y);
+          disc(c, X + 4, Y + 10, 3, (d, dx, dy) => (d > 6 ? '#2a3a6a' : '#6aa8e0')); px(c, X + 3, Y + 9, 1, 1, '#c8e8ff');
+          disc(c, X + 11, Y + 10, 3, (d, dx, dy) => (d > 6 ? '#7a2a2a' : (dx + dy) % 2 ? '#a8784a' : '#8a5a34'));
+          px(c, X + 2, Y + 4, 12, 3, '#e8dcb0'); px(c, X + 3, Y + 5, 10, 1, '#b8a888'); // kap altlığı (isimli küçük paspas)
+          break;
+        case '}': // oyuncak sepeti: hasır sepet, yün yumakları ve tüy
+          floorWood(c, X, Y, x, y);
+          px(c, X + 2, Y + 8, 12, 7, '#3a2418'); for (let k = 0; k < 5; k++) px(c, X + 3, Y + 9 + k, 10, 1, k % 2 ? '#a87a44' : '#c8964e');
+          disc(c, X + 5, Y + 7, 3, (d, dx, dy) => (d > 6 ? '#6a2a5a' : (dx - dy) % 3 ? '#c85a9a' : '#e88ab8'));
+          disc(c, X + 10, Y + 6, 3, (d, dx, dy) => (d > 6 ? '#2a4a6a' : (dx + dy) % 3 ? '#5a9ac8' : '#8ac0e8'));
+          px(c, X + 12, Y + 2, 1, 5, '#f4f0e8'); px(c, X + 13, Y + 3, 1, 3, '#d8d0c8'); // tüy
+          break;
+        case '"': // taş su teknesi: içinde nilüfer, kurbağalar ve kaplumbağalar için
+          floorWood(c, X, Y, x, y);
+          disc(c, X + 8, Y + 9, 7, (d, dx, dy) => (d > 40 ? '#3a3440' : d > 26 ? (dx + dy < 0 ? '#9a94a2' : '#6e6878') : d < 6 && dx > 0 ? '#5a9ac0' : '#3a6a8a'));
+          px(c, X + 4, Y + 8, 4, 3, '#3a7a42'); px(c, X + 5, Y + 7, 2, 1, '#3a7a42'); px(c, X + 6, Y + 9, 1, 1, '#e8a0c0');
+          break;
         case '<': // yoldaş minderi: yuvarlak, kenarı kabarık, ortası çökük
           floorWood(c, X, Y, x, y);
           disc(c, X + 8, Y + 9, 7, (d, dx, dy) => (d > 40 ? '#4a2e3a' : d > 22 ? (dx + dy < -2 ? '#b87a5a' : '#9a5e44') : dy < 0 ? '#e8d4b0' : '#d4bc94'));
@@ -1039,7 +1079,7 @@ const Castle = (() => {
     for (const ch of 'dOKYAnwkx!?|XB567') PROP_FLOOR[ch] = baseFloor;
     for (const ch of 'TjoE') PROP_FLOOR[ch] = (c2, X, Y, x, y) => floorStone(c2, X, Y, x, y);
     for (const ch of 'cJ') PROP_FLOOR[ch] = (c2, X, Y, x, y) => (y < 0 ? baseFloor(c2, X, Y, x, y) : floorStone(c2, X, Y, x, y, '#5e566a', '#544c60', '#6a7a62'));
-    for (const ch of 'Hh<>') PROP_FLOOR[ch] = floorWood;
+    for (const ch of 'Hh<>;:{}"') PROP_FLOOR[ch] = floorWood;
     for (const ch of 'Rzel=+C@[94') PROP_FLOOR[ch] = grass;
     for (const ch of 'N&') PROP_FLOOR[ch] = soil;
     for (const ch of '()') PROP_FLOOR[ch] = (c2, X, Y) => px(c2, X, Y, T, T, '#5a3a62');
@@ -1650,6 +1690,7 @@ const Castle = (() => {
     if (nearTile(PLOT, 24)) return { fn: tendPlot, d: 0 };
     if (Events.active() === 'kis' && Math.hypot(player.x - ADVENT[0] * T - 16, player.y - ADVENT[1] * T - 26) < 22) return { fn: openAdvent, d: adventState().open.includes(new Date().getDate()) ? 10 : 0 };
     if (nearTile(PORTAL, 22)) return { fn: enterArena, d: 0 };
+    { const bed = MIRNAV_BED; if (bed && nearTile(bed, 22)) return { fn: () => say('Mırnav', MIRNAV_LINES[Math.floor(Math.random() * MIRNAV_LINES.length)], { x: bed[0] * T + 8, y: bed[1] * T }, 4), d: tileDist(bed) }; }
     if (nearTile(ILMIYE_PERCH, 22)) return { fn: () => say('İlmiye', ILMIYE_TALK[Math.floor(Math.random() * ILMIYE_TALK.length)], { x: ILMIYE_PERCH[0] * T + 8, y: ILMIYE_PERCH[1] * T - 4 }, 4), d: tileDist(ILMIYE_PERCH) };
     if (nearTile(RACK, 22)) return { fn: readWands, d: tileDist(RACK) };
     if (nearTile(BOARD, 22)) return { fn: readDuelBoard, d: tileDist(BOARD) };
@@ -1816,7 +1857,7 @@ const Castle = (() => {
     } else player.moving = false;
 
     for (const n of NPCS) updateNpc(n, dt);
-    if (inYoldas() && !yoldasWelcomed) { yoldasWelcomed = true; say('Yoldaşlar Odası', 'Yoldaşlarının odası! İlmiye tüneğine uçtu; koleksiyonundaki yaratıklar da burada dolaşıyor.', { x: player.x, y: player.y - 16 }, 5); }
+    if (inYoldas() && !yoldasWelcomed) { yoldasWelcomed = true; say('Yoldaşlar Odası', 'Yoldaşlarının odası! İlmiye tüneğine uçtu, Mırnav şöminenin önünde uyuyor; koleksiyonundaki yaratıklar da burada dolaşıyor.', { x: player.x, y: player.y - 16 }, 5); }
     updateFishing(); updateRace(); updateRoamers(dt); updateHunt();
     for (const o of othersMap.values()) {
       const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy);
@@ -2977,6 +3018,23 @@ const Castle = (() => {
   // İlmiye kalede de seninle: omzunun üstünde uçar, durunca şapkana konar, odakta masada uyur
   const ILMIYE_FLY = ['.y.....', '.yyY...', '.GYYEB.', 'GGYOY..', 'GWwGG..', 'TGgg...', 'T......'];
   const ILMIYE_FLAP = { 4: 'GGGGG..', 3: 'WwYOY..' }; // kanat aşağı/yukarı
+  // Yoldaşlar Odası'nın sakini: şöminenin önündeki minderde kıvrılıp uyuyan yaşlı kedi Mırnav
+  const MIRNAV_BED = tilesOf('<').find(([x, y]) => at(x, y - 2) === 'V'); // şöminenin önündeki minder
+  const MIRNAV_LINES = ['Mırnav bir gözünü açtı, mırladı ve yine uyudu.', 'Mırnav kuyruğunu yavaşça sallıyor. Şöminenin sıcağından memnun.', 'Mırnav seni kokladı: "Mrrr." Sanırım bu bir merhaba.', 'Mırnav gerinip esnedi, sonra yine kıvrıldı.'];
+  function drawMirnav() {
+    const bed = MIRNAV_BED;
+    if (!bed) return;
+    const X = Math.round(bed[0] * T + 3 - cam.x), Y = Math.round(bed[1] * T + 6 - cam.y);
+    if (X < -16 || X > VW + 4 || Y < -12 || Y > VH + 4) return;
+    const br = Math.sin(t * 1.4) > 0 ? 1 : 0; // nefes
+    px(ctx, X, Y + 1 - br, 10, 5 + br, '#1e1726'); px(ctx, X + 1, Y + 2 - br, 8, 3 + br, '#e8a050'); // kıvrık gövde (turuncu tekir)
+    px(ctx, X + 2, Y + 2 - br, 1, 3, '#c07830'); px(ctx, X + 5, Y + 2 - br, 1, 3, '#c07830'); // çizgiler
+    px(ctx, X + 7, Y, 4, 4, '#1e1726'); px(ctx, X + 8, Y + 1, 2, 2, '#e8a050'); px(ctx, X + 7, Y - 1, 1, 1, '#1e1726'); px(ctx, X + 10, Y - 1, 1, 1, '#1e1726'); // baş ve kulaklar
+    px(ctx, X + 8, Y + 2, 1, 1, '#3a2418'); // kapalı göz
+    const tail = Math.sin(t * 0.9) > 0.6 ? 1 : 0;
+    px(ctx, X - 1, Y + 3 - tail, 2, 1, '#c07830'); px(ctx, X - 1, Y + 4, 1, 1, '#1e1726');
+    if (Math.sin(t * 0.7) > 0.3) { ctx.globalAlpha = 0.7; px(ctx, X + 11, Y - 3 - Math.floor((t * 2) % 3), 2, 1, '#d8d0ff'); ctx.globalAlpha = 1; } // zzz
+  }
   const ilmiye = { x: 0, y: 0, still: 0 };
   const ILMIYE_PERCH = tilesOf('>')[0];
   const inYoldas = () => player.y < 0; // kuzey kanadı = Yoldaşlar Odası
@@ -2991,14 +3049,22 @@ const Castle = (() => {
     // uçarken başının üstünde arkada, durunca omzuna konar
     let tx = player.x + (landed ? side * 5 : side * 8), ty = player.y - (landed ? 5 : 17);
     if (home) { tx = ILMIYE_PERCH[0] * T + 5; ty = ILMIYE_PERCH[1] * T + 3; }
-    if (Math.hypot(ilmiye.x - tx, ilmiye.y - ty) > 80) Object.assign(ilmiye, { x: tx, y: ty }); // merdiven vb.
-    ilmiye.x += (tx - ilmiye.x) * Math.min(1, dt * 5); ilmiye.y += (ty - ilmiye.y) * Math.min(1, dt * 5);
+    // Odaya girip çıkınca ışınlanmasın: tüneği ile omzun arasında kanat çırparak uçar. Sadece ilk açılışta ve
+    // merdiven gibi ani yer değiştirmelerde (uçuş sırasında değilse) doğrudan yerine konur.
+    if (home !== ilmiye.wasHome) { ilmiye.transit = !!ilmiye.ready; ilmiye.wasHome = home; }
+    const d0 = Math.hypot(ilmiye.x - tx, ilmiye.y - ty);
+    if (!ilmiye.ready || (d0 > 80 && !ilmiye.transit)) { Object.assign(ilmiye, { x: tx, y: ty, ready: true }); }
+    else if (ilmiye.transit) { // sabit hızla süzülerek uçar
+      const s = Math.min(d0, 95 * dt);
+      if (d0 > 0) { ilmiye.x += (tx - ilmiye.x) / d0 * s; ilmiye.y += (ty - ilmiye.y) / d0 * s; }
+      if (d0 < 2) ilmiye.transit = false;
+    } else { ilmiye.x += (tx - ilmiye.x) * Math.min(1, dt * 5); ilmiye.y += (ty - ilmiye.y) * Math.min(1, dt * 5); }
     const perched = landed && Math.hypot(ilmiye.x - tx, ilmiye.y - ty) < 1.5;
     const X = Math.round(ilmiye.x - cam.x) - 3, Y = Math.round(ilmiye.y - cam.y + (perched ? 0 : Math.sin(t * 6) * 1.5)) - 5;
     if (X < -10 || X > VW + 10 || Y < -10 || Y > VH + 10) return;
     if (!perched) px(ctx, X + 1, Math.round(player.y - cam.y) - 1, 4, 1, 'rgba(40,25,30,0.15)');
     const flap = !perched && Math.floor(t * 10) % 2;
-    sprite(ctx, ILMIYE_FLY, Scene.ILMIYE_PAL, X, Y, home ? perched : player.dir === 'left', flap ? ILMIYE_FLAP : null);
+    sprite(ctx, ILMIYE_FLY, Scene.ILMIYE_PAL, X, Y, ilmiye.transit ? tx < ilmiye.x : home ? perched : player.dir === 'left', flap ? ILMIYE_FLAP : null);
     if (sitting && focusing() && Math.sin(t * 1.5) > 0.6) px(ctx, X + 6, Y - 2, 2, 1, '#d8d0ff'); // uyuyor
   }
 
@@ -3332,7 +3398,7 @@ const Castle = (() => {
     drawDynamic();
     updatePet();
     const petActor = { kind: 'pet', x: petFollow.x, y: petFollow.y - 0.5 }; // aynı hizadaysa oyuncunun arkasında
-    drawLake(); drawGrounds(); drawCamp(); drawPlot(); drawWinter(); drawRooms(); drawPetals(); drawMagicGarden(); drawGlasses(); drawRings(); drawBalls(); drawOwlHearts(); drawHunt(); drawTrophies();
+    drawLake(); drawGrounds(); drawCamp(); drawMirnav(); drawPlot(); drawWinter(); drawRooms(); drawPetals(); drawMagicGarden(); drawGlasses(); drawRings(); drawBalls(); drawOwlHearts(); drawHunt(); drawTrophies();
     const actors = [...NPCS.filter(n => !FREE_FLYERS.has(n.kind)), player, petActor, ...othersMap.values(), ...roamers, ...CAMP_PROPS].sort((a, b) => a.y - b.y);
     for (const a of actors) drawActor(a);
     drawIlmiyeCastle(); // İlmiye omzunun üstünde
