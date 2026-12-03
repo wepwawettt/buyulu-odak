@@ -1310,7 +1310,7 @@ const Scene = (() => {
     const bob = hop ? -Math.round(Math.abs(Math.sin((t - ilmiyeHop) * 10)) * 3) : state === 'break' && Math.sin(t * 6) > 0.3 ? -1 : 0;
     const over = sleep ? CUNEYT_SLEEP : (t % 2.9) < 0.15 ? CUNEYT_BLINK : null;
     px(ctx, ILMIYE_X + 1, ILMIYE_Y + 15, 7, 1, 'rgba(0,0,0,0.25)');
-    sprite(ctx, CUNEYT, CUNEYT_PAL, ILMIYE_X, ILMIYE_Y - 1 + bob, over);
+    sprite(ctx, CUNEYT, CUNEYT_PAL, ILMIYE_X, ILMIYE_Y + 2 + bob, over); // ayakları (12. satır) pervazın üstünde, kuyruğu kenardan sarkar
     if (state === 'break' || hop) for (let i = 0; i < 2; i++) { // cıvıltı notaları
       if (!hop && Math.sin(t * 0.9) < 0.2) break;
       const k = (t * 0.6 + i * 0.5) % 1;
