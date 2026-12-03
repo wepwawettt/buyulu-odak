@@ -197,10 +197,10 @@ const Castle = (() => {
     for (let k = 0; k < 24; k++) { const wx = cx + Math.round(Math.sin(k * 0.32) * 1.4); px(c, wx - 3, base - k, 6, 1, K); px(c, wx - 2, base - k, 4, 1, k % 6 ? '#7a5636' : '#5a3a24'); px(c, wx - 2, base - k, 1, 1, '#9a7450'); }
     const branch = (dir, by, len) => { for (let k = 0; k < len; k++) { const yy = by - Math.round(k * 0.12); px(c, cx + dir * k, yy - 1, 1, 3, K); px(c, cx + dir * k, yy, 1, 1, '#8a6440'); } };
     branch(-1, base - 9, 17); branch(1, base - 13, 17);
-    leaf(cx, base - 32, 9); leaf(cx - 8, base - 22, 5); leaf(cx + 9, base - 24, 5); leaf(cx - 17, base - 13, 3); leaf(cx + 17, base - 17, 3); // ön kümeler
-    for (const [vx, vy, len] of [[cx - 19, base - 24, 9], [cx - 6, base - 23, 6], [cx + 20, base - 27, 10], [cx + 6, base - 26, 5]]) // sarkan sarmaşıklar
+    leaf(cx, base - 32, 9); leaf(cx - 8, base - 22, 5); leaf(cx + 9, base - 24, 5); // ön kümeler (dal uçları açık kalır, kuşlar seçilsin)
+    for (const [vx, vy, len] of [[cx - 17, base - 28, 6], [cx - 6, base - 23, 6], [cx + 19, base - 31, 7], [cx + 6, base - 26, 5]]) // sarkan sarmaşıklar
       for (let k = 0; k < len; k++) { px(c, vx + (k % 4 === 3 ? 1 : 0), vy + k, 1, 1, '#3e7a44'); if (k % 3 === 1) px(c, vx + 1, vy + k, 1, 1, '#6aae5a'); }
-    for (const [fx, fy, col] of [[cx - 3, base - 37, '#f0d870'], [cx + 5, base - 33, '#f0a0c0'], [cx - 10, base - 29, '#f0d870'], [cx + 14, base - 31, '#f0a0c0'], [cx - 16, base - 15, '#f0d870'], [cx + 3, base - 27, '#ffffff']]) px(c, fx, fy, 2, 2, col); // çiçekler
+    for (const [fx, fy, col] of [[cx - 3, base - 37, '#f0d870'], [cx + 5, base - 33, '#f0a0c0'], [cx - 10, base - 29, '#f0d870'], [cx + 14, base - 31, '#f0a0c0'], [cx + 3, base - 27, '#ffffff']]) px(c, fx, fy, 2, 2, col); // çiçekler
     // kuş evi (sağ dalın ortasından sarkar)
     const hx = cx + 6, hy = base - 12;
     px(c, hx, hy, 1, 3, '#5a4630'); px(c, hx - 3, hy + 3, 7, 7, K); px(c, hx - 2, hy + 5, 5, 4, '#c8945a'); px(c, hx - 3, hy + 3, 7, 2, '#a8402a'); px(c, hx - 2, hy + 2, 5, 1, '#a8402a');
@@ -3084,6 +3084,11 @@ const Castle = (() => {
     data.companion = id; save(); render();
     say(b.name, `${b.name} artık seninle geliyor! ${old} ağaçta bekleyecek.`, at0, 5);
   }
+  function birdSprite(id, X, Y, flip, over) { // koyu dış hat + kuş: yeşil yaprakların ve açık zeminin üstünde belli olsun
+    const f = BIRD_FLY[id], sil = f.rows.map((r, i) => (over && over[i]) || r), K = { ...Object.fromEntries([...'yYGgWwTOEBC'].map(ch => [ch, '#1e1726'])) };
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) sprite(ctx, sil, K, X + dx, Y + dy, flip);
+    sprite(ctx, f.rows, Scene.BIRD_PAL[id], X, Y, flip, over);
+  }
   function drawBirds() {
     const comp = companion();
     for (const id in BIRDS) { // ağaçtaki kuşlar
@@ -3092,7 +3097,7 @@ const Castle = (() => {
       Object.assign(st, { x: bx, y: by, ready: true, wasHome: true, transit: false });
       const X = Math.round(bx - cam.x) - 3, Y = Math.round(by - cam.y) - 5;
       if (X < -10 || X > VW + 10 || Y < -10 || Y > VH + 10) continue;
-      sprite(ctx, BIRD_FLY[id].rows, Scene.BIRD_PAL[id], X, Y, bx > TREE[0] * T + 8);
+      birdSprite(id, X, Y, bx > TREE[0] * T + 8);
     }
     const st = birdSt[comp], f = BIRD_FLY[comp];
     const dt = Math.min(0.1, Math.max(0, t - (st.lt ?? t))); st.lt = t;
@@ -3118,7 +3123,7 @@ const Castle = (() => {
     if (!perched && !home) px(ctx, X + 1, Math.round(player.y - cam.y) - 1, 4, 1, 'rgba(40,25,30,0.15)');
     const flap = !perched && Math.floor(t * 10) % 2;
     const flip = st.transit ? tx < st.x : home ? tx > TREE[0] * T + 8 : player.dir === 'left';
-    sprite(ctx, f.rows, Scene.BIRD_PAL[comp], X, Y, flip, flap ? f.flap : null);
+    birdSprite(comp, X, Y, flip, flap ? f.flap : null);
     if (sitting && focusing() && Math.sin(t * 1.5) > 0.6) px(ctx, X + 6, Y - 2, 2, 1, '#d8d0ff'); // uyuyor
   }
   // Kuşhane süsleri: gökyüzünü gösteren kubbe camı, asılı fenerler, yerde tohumlar ve tüyler, gündüz ışık huzmeleri
