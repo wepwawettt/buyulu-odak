@@ -1258,26 +1258,26 @@ const Scene = (() => {
   const ILMIYE_BLINK = { 5: '..KGYYKYBK' };
   const ILMIYE_UP = { 0: '...y.y....', 1: '...yy.y...', 2: '...yyyy...' }; // tepelik dimdik
   // Cüneyt: beyaz muhabbet kuşu (mavi burun, sarı gaga, kanatlarında hafif gri çizgiler, pembe ayaklar)
-  const CUNEYT = [
-    '...KKKK...',
-    '..KWWWWK..',
-    '.KWWWWWWK.',
-    '.KWWWWEWK.',
-    '.KWWWWWCCK',
-    '.KWWWWWBK.',
-    '..KWWWWBK.',
-    '.KWWgWWWK.',
-    'KWWgwgWWK.',
-    'KWgwgwWbK.',
-    'KWWgwWbbK.',
-    '.KWWWbbK..',
-    '..KWWFKF..', // kuyruk gövdeden kesintisiz iner, ayaklar onun sağında
-    '..KWW.....',
-    '.KWW......',
-    '.KW.......',
+  const CUNEYT = [ // pervazda duruyor: pembe parmaklar pervazın üstünde, kuyruk gövdenin arkasından sol aşağı iner
+    '.....KKKK...',
+    '....KWWWWK..',
+    '...KWWWWWWK.',
+    '...KWWWWEWK.',
+    '...KWWWWWcC.', // mavi burun (ceri): sol üstü açık mavi; önünde koyu hat yok
+    '...KWWWWWBB.', // küçük, net sarı gaga; önünde koyu hat yok
+    '....KWWWWW..', // gaga boyunun üstünden hafifçe öne taşar, boyun yumuşakça göğse iner
+    '...KWWgWWWK.',
+    '..KWWgwgWWK.',
+    '..KWgwgwWbK.',
+    '..KWWgwWbbK.',
+    '..KTWWWbbK..',
+    '.KTtKFFKFF..',
+    'KTtK........',
+    'KtK.........',
+    'KK..........',
   ];
-  const CUNEYT_PAL = { K: '#3a3a4a', W: '#f6f6f8', w: '#dcdce4', g: '#9a9aaa', b: '#c4d0e8', C: '#6a6ad0', B: '#f0c030', E: '#141018', F: '#e8a8b0', T: '#e8e8f0' };
-  const CUNEYT_SLEEP = { 3: '.KWWWWKWK.' }, CUNEYT_BLINK = { 3: '.KWWWWKWK.' };
+  const CUNEYT_PAL = { K: '#3a3a4a', W: '#f6f6f8', w: '#dcdce4', g: '#9a9aaa', b: '#c4d0e8', C: '#6a6ad0', B: '#f0c030', E: '#141018', F: '#e8a8b0', T: '#d4d8e4', t: '#a8b0c4', Y: '#c8961e', c: '#a0a0f0' };
+  const CUNEYT_SLEEP = { 3: '...KWWWWKWK.' }, CUNEYT_BLINK = { 3: '...KWWWWKWK.' };
   const BIRD_PAL = { ilmiye: { ...ILMIYE_PAL, W: '#ece2b8' }, cuneyt: CUNEYT_PAL };
   let companion = 'ilmiye';
   const ILMIYE_X = 36, ILMIYE_Y = 47;
@@ -1310,7 +1310,7 @@ const Scene = (() => {
     const bob = hop ? -Math.round(Math.abs(Math.sin((t - ilmiyeHop) * 10)) * 3) : state === 'break' && Math.sin(t * 6) > 0.3 ? -1 : 0;
     const over = sleep ? CUNEYT_SLEEP : (t % 2.9) < 0.15 ? CUNEYT_BLINK : null;
     px(ctx, ILMIYE_X + 1, ILMIYE_Y + 15, 7, 1, 'rgba(0,0,0,0.25)');
-    sprite(ctx, CUNEYT, CUNEYT_PAL, ILMIYE_X, ILMIYE_Y + 2 + bob, over); // ayakları (12. satır) pervazın üstünde, kuyruğu kenardan sarkar
+    sprite(ctx, CUNEYT, CUNEYT_PAL, ILMIYE_X - 2, ILMIYE_Y + 2 + bob, over); // parmakları (12. satır) pervazın üstünde, kuyruğu sol aşağı iner
     if (state === 'break' || hop) for (let i = 0; i < 2; i++) { // cıvıltı notaları
       if (!hop && Math.sin(t * 0.9) < 0.2) break;
       const k = (t * 0.6 + i * 0.5) % 1;
