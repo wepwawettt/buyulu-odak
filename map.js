@@ -98,7 +98,7 @@ const Castle = (() => {
   put([[24, 19], [26, 19], [30, 19], [32, 19]], 'm');
   put([[32, 14]], 'x'); put([[32, 16]], 'n');
   // Doğu kanadı: koridor sağa uzar. 'Q' Gözlemevi kapısı (3. Sınıf), 'U' Gizli Kütüphane kapısı (6. Sınıf)
-  //   'X' teleskop  'O' kürsüde eski kitap
+  //   'X' büyük teleskop (2x2)  ';' gezegen modeli  ':' gökyüzü penceresi  'O' kürsüde eski kitap
   fill(32, 10, 48, 11, 'r'); fill(49, 10, 49, 11, '.'); put([[49, 10]], 'n');
   // Kehanet Kulesi (en doğu): 's' mor tahta zemin  '(' kristal küreli yuvarlak masa  ')' minder
   fill(43, 2, 49, 8, 's');
@@ -117,11 +117,11 @@ const Castle = (() => {
   put([[43, 13], [49, 13]], 'A'); put([[43, 19], [49, 19]], 'Y'); put([[44, 19], [48, 19]], 'n');
   put([[35, 9], [40, 9], [35, 12], [40, 12]], 'i');
   fill(37, 9, 38, 9, 'Q'); fill(37, 12, 38, 12, 'U');
-  // Gözlemevi (sağ üst)
+  // Gözlemevi (sağ üst): kuzey duvarında hep gece olan kemerli gökyüzü penceresi, altında kaideli büyük teleskop,
+  // köşede dönen gezegen modeli; lacivert taş zemin ve yuvarlak yıldız halısı (obsFloor, drawObservatory)
   fill(34, 2, 41, 8, '.');
-  put([[35, 1], [38, 1], [41, 1]], 'W');
-  fill(36, 4, 39, 6, 'u');
-  put([[40, 3]], 'X'); put([[34, 3]], 'K'); put([[34, 8], [41, 8]], 'Y'); put([[41, 5]], 'B');
+  fill(36, 0, 39, 1, ':');
+  fill(37, 2, 38, 3, 'X'); put([[40, 3]], ';'); put([[34, 3]], 'K'); put([[34, 8], [41, 8]], 'Y'); put([[41, 5]], 'B');
   // Gizli Kütüphane (sağ alt)
   fill(34, 13, 41, 19, ',');
   fill(34, 13, 36, 13, 'B'); fill(39, 13, 41, 13, 'B'); fill(34, 15, 34, 19, 'B'); fill(41, 15, 41, 19, 'B');
@@ -179,10 +179,11 @@ const Castle = (() => {
   fill(47, 24, 49, 25, '0'); put([[46, 26]], '1'); put([[43, 25]], '2'); put([[48, 27]], '3');
   put([[49, 27]], '^'); put([[44, 26], [45, 27], [44, 28], [47, 28]], 'f');
 
-  const SOLID = new Set(['`', "'", '/', ']', '{', '}', '"', '<', '0', '1', '2', '3', '4', '9', '@', '[', '5', '6', '7', '!', '?', '|', '(', '$', '=', '&', '+', '*', '^', 'E', 'R', 'b', 'M', 'N', 'C', 'Z', '#', 'W', 'P', 'i', 'V', 'G', 'S', 'B', 'd', 'T', 'H', 'h', 'w', 'F', 't', 'o', 'c', 'J', 'L', 'm', 'K', 'Y', 'A', 'n', 'x', 'z', 'e', 'l', 'X', 'O']);
+  const SOLID = new Set(['`', "'", '/', ']', '{', '}', '"', '<', '0', '1', '2', '3', '4', '9', '@', '[', '5', '6', '7', '!', '?', '|', '(', '$', '=', '&', '+', '*', '^', 'E', 'R', 'b', 'M', 'N', 'C', 'Z', '#', 'W', 'P', 'i', 'V', 'G', 'S', 'B', 'd', 'T', 'H', 'h', 'w', 'F', 't', 'o', 'c', 'J', 'L', 'm', 'K', 'Y', 'A', 'n', 'x', 'z', 'e', 'l', 'X', 'O', ':', ';']);
   const LOCKS = { Q: { name: 'Gözlemevi', open: () => Levels.observatory(), lv: () => Levels.OBSERVATORY },
     U: { name: 'Gizli Kütüphane', open: () => Levels.library(), lv: () => Levels.LIBRARY } };
-  const isWall = ch => ch === '#' || ch === 'W' || ch === 'P' || ch === 'i' || ch === 'V';
+  const isWall = ch => ch === '#' || ch === 'W' || ch === 'P' || ch === 'i' || ch === 'V' || ch === ':';
+  const inObs = (x, y) => x >= 34 && x <= 41 && y >= 2 && y <= 8; // gözlemevi zemini
   // Eşyanın altındaki zemin, bulunduğu bölgeye göre
   const region = (x, y) => (y < 0 && x >= 24 && x <= 34 ? '-' : y < 0 ? (x >= 12 && x <= 21 && y >= -11 && y <= -4 ? 'g' : x >= 34 && x <= 41 ? ',' : '.') : y >= 21 ? 'g' : x >= 43 && y <= 8 ? 's' : x >= 43 && y >= 13 ? ',' : y <= 8 && x >= 11 && x <= 23 ? '.' : x >= 34 ? (y >= 13 ? ',' : '.') : y >= 13 ? (x <= 8 ? 'q' : x <= 22 ? 'g' : 'y') : y <= 8 && x <= 9 ? ',' : '.');
   const at = (x, y) => (x < 0 || y < -NORTH || x >= MW || y >= MH ? '#' : grid[y + NORTH][x]);
@@ -334,6 +335,11 @@ const Castle = (() => {
       px(c, wx, wy, 1, 1, col);
     }
   }
+  // Gözlemevi zemini: lacivert taş, arada yıldız tozu gibi parlayan küçük benekler
+  function obsFloor(c, X, Y, x, y) {
+    floorStone(c, X, Y, x, y, '#363a60', '#2c3054', '#42466e');
+    if (hash(x * 7, y * 3) > 0.55) px(c, X + 2 + Math.floor(hash(x, y * 5) * 12), Y + 2 + Math.floor(hash(y, x * 5) * 12), 1, 1, '#8a92cc');
+  }
   function baseFloor(c, X, Y, x, y) {
     const r = region(x, y);
     if (r === ',') floorWood(c, X, Y, x, y);
@@ -342,6 +348,7 @@ const Castle = (() => {
     else if (r === 'y') { px(c, X, Y, T, T, '#c4a080'); px(c, X, Y, T, 1, '#b08e70'); px(c, X, Y, 1, T, '#b08e70'); }
     else if (r === 's') { px(c, X, Y, T, T, '#5a3a62'); for (let k = 0; k < 4; k++) px(c, X, Y + k * 4 + 3, T, 1, '#4a2e52'); }
     else if (r === '-') aviaryFloor(c, X, Y, x, y);
+    else if (inObs(x, y)) obsFloor(c, X, Y, x, y);
     else floorStone(c, X, Y, x, y);
   }
   function floorWood(c, X, Y, x, y) {
@@ -559,15 +566,11 @@ const Castle = (() => {
           px(c, X + 2, Y + 5, 3, 1, '#ffffff'); px(c, X + 10, Y + 13, 3, 1, '#ffffff');
           break;
         case 'S': px(c, X, Y, T, T, '#26305e'); break;
-        case '.': if (y < 0 && x >= 24 && x <= 34) { aviaryFloor(c, X, Y, x, y); break; } floorStone(c, X, Y, x, y); floorBits(c, X, Y, x, y); break; // kuşhanede mozaik zemin
+        case '.': if (y < 0 && x >= 24 && x <= 34) { aviaryFloor(c, X, Y, x, y); break; } if (inObs(x, y)) { obsFloor(c, X, Y, x, y); break; } floorStone(c, X, Y, x, y); floorBits(c, X, Y, x, y); break; // kuşhanede mozaik zemin
         case 'q': floorStone(c, X, Y, x, y, '#5e566a', '#544c60', '#6a7a62'); break;
         case 'D': case 'Q': case 'U': floorStone(c, X, Y, x, y); px(c, X, Y, T, 4, 'rgba(40,30,30,0.18)'); break;
-        case 'X': // teleskop (pirinç boru, üç ayak)
-          baseFloor(c, X, Y, x, y);
-          px(c, X + 3, Y + 12, 1, 4, '#5a4a3a'); px(c, X + 12, Y + 12, 1, 4, '#5a4a3a'); px(c, X + 7, Y + 9, 2, 7, '#6a5a4a');
-          for (let k = 0; k < 9; k++) px(c, X + 2 + k, Y + 10 - k, 3, 3, k < 2 ? '#a07a40' : '#d8b870');
-          px(c, X + 11, Y + 1, 3, 3, '#f0d890'); px(c, X + 12, Y + 2, 1, 1, '#8ab0e8');
-          break;
+        case 'X': case ';': baseFloor(c, X, Y, x, y); break; // büyük teleskop ve gezegen modeli dinamik çizilir (OBS_PROPS)
+        case ':': wallFace(c, X, Y, x, y); break; // gözlemevinin gökyüzü penceresi (drawObservatory)
         case 'O': // kürsüde açık eski kitap
           baseFloor(c, X, Y, x, y);
           px(c, X + 6, Y + 8, 4, 6, '#7a5a40'); px(c, X + 4, Y + 14, 8, 2, '#6a4a34');
@@ -1118,7 +1121,7 @@ const Castle = (() => {
     // en sonda bu maskenin çevresine karakterlerdeki gibi koyu bir dış hat çizilir
     const soil = (c2, X, Y) => { px(c2, X, Y, T, T, '#8a6444'); for (let k = 0; k < 4; k++) px(c2, X, Y + 2 + k * 4, T, 1, '#6e4e34'); };
     const PROP_FLOOR = {};
-    for (const ch of 'dOKYAnwkx!?|XB567]<{}"`\'') PROP_FLOOR[ch] = baseFloor;
+    for (const ch of 'dOKYAnwkx!?|XB567]<{}"`\';') PROP_FLOOR[ch] = baseFloor;
     for (const ch of 'TjoE') PROP_FLOOR[ch] = (c2, X, Y, x, y) => floorStone(c2, X, Y, x, y);
     for (const ch of 'cJ') PROP_FLOOR[ch] = (c2, X, Y, x, y) => (y < 0 ? baseFloor(c2, X, Y, x, y) : floorStone(c2, X, Y, x, y, '#5e566a', '#544c60', '#6a7a62'));
     for (const ch of 'Hh') PROP_FLOOR[ch] = floorWood;
@@ -1138,7 +1141,7 @@ const Castle = (() => {
     }
 
     // Eşyaların zemine düşen yumuşak gölgesi (alta ve sağa)
-    const CASTS = new Set(['B', 'd', 'T', 'H', 'J', 'L', 'c', 'o', 'K', 'Y', 'A', 'n', 'x', 'z', 'e', 'l', 'X', 'O', 'N', 'C', 'M', 'E', '=', '&', '+', '*', '^', '5', '6', '7', '[']);
+    const CASTS = new Set(['B', 'd', 'T', 'H', 'J', 'L', 'c', 'o', 'K', 'Y', 'A', 'n', 'x', 'z', 'e', 'l', 'O', 'N', 'C', 'M', 'E', '=', '&', '+', '*', '^', '5', '6', '7', '[']);
     for (let y = -NORTH; y < MH - 1; y++) for (let x = 0; x < MW; x++) {
       if (!CASTS.has(at(x, y))) continue;
       if (!SOLID.has(at(x, y + 1))) { px(c, x * T + 1, (y + 1) * T, T - 1, 3, 'rgba(60,40,30,0.18)'); px(c, x * T + 2, (y + 1) * T + 3, T - 3, 1, 'rgba(60,40,30,0.08)'); }
@@ -1251,14 +1254,29 @@ const Castle = (() => {
     const shroom = (X, Y, col) => { px(c, X + 1, Y + 2, 1, 2, '#e8dcc0'); px(c, X, Y, 3, 2, col); px(c, X + 4, Y + 3, 1, 1, '#e8dcc0'); px(c, X + 3, Y + 2, 3, 1, col); };
     shroom(3 * T + 2, 14 * T + 10, '#9a6ad8'); shroom(6 * T + 9, 19 * T + 8, '#5ac8a0'); shroom(1 * T + 9, 18 * T + 3, '#9a6ad8');
     for (const [x, y] of [[4, 16], [6, 14], [3, 19]]) { px(c, x * T + 2, y * T + 6, 10, 4, 'rgba(110,230,120,0.35)'); px(c, x * T + 4, y * T + 5, 6, 6, 'rgba(110,230,120,0.25)'); }
-    // Gözlemevi: halıda altın takımyıldızlar, zeminde yıldız kakmaları
-    const cons = [[36, 4, 2, 3], [37, 5, 12, 2], [38, 4, 8, 6], [39, 6, 4, 10], [37, 6, 6, 12]];
-    for (let i = 0; i < cons.length; i++) {
-      const [x, y, dx, dy] = cons[i], X = x * T + dx, Y = y * T + dy;
-      px(c, X, Y, 2, 2, '#fff0a0');
-      if (i) { const [px0, py0, ddx, ddy] = cons[i - 1], X0 = px0 * T + ddx, Y0 = py0 * T + ddy, n = Math.max(Math.abs(X - X0), Math.abs(Y - Y0)); for (let k = 2; k < n; k += 2) px(c, Math.round(X0 + (X - X0) * k / n), Math.round(Y0 + (Y - Y0) * k / n), 1, 1, '#e3c27a'); }
+    // Gözlemevi: kuzey duvarı gece mavisine boyanır, zeminde altın yıldız kakmaları; ortada yuvarlak yıldız halısı:
+    // altın kenar, on iki burçlu zodyak çemberi, gece mavisi iç kısımda iki takımyıldız
+    px(c, 34 * T, 1 * T, 8 * T, T, 'rgba(34,40,110,0.35)'); px(c, 36 * T, 0, 4 * T, T, 'rgba(34,40,110,0.35)');
+    for (const [x, y] of [[35, 2], [41, 3], [34, 6], [41, 7], [35, 8], [40, 8]]) { const X = x * T + 8, Y = y * T + 8; px(c, X - 2, Y, 5, 1, '#c9a24a'); px(c, X, Y - 2, 1, 5, '#c9a24a'); px(c, X, Y, 1, 1, '#fff0a0'); }
+    const RCX = 38 * T, RCY = 6 * T + 4, RX = 42, RY = 27;
+    for (let yy = -RY; yy <= RY; yy++) for (let xx = -RX; xx <= RX; xx++) {
+      const d = Math.hypot(xx / RX, yy / RY), X = RCX + xx, Y = RCY + yy;
+      if (d > 1 || at(Math.floor(X / T), Math.floor(Y / T)) !== '.') continue;
+      const seg = ((Math.atan2(yy / RY, xx / RX) + Math.PI) / (Math.PI * 2) * 12) % 1; // zodyak dilimindeki yer (0-1)
+      let col;
+      if (d > 0.93) col = '#d8b870';
+      else if (d > 0.88) col = '#1a1f4c';
+      else if (d > 0.7) col = seg < 0.05 ? '#c9a24a' : (d > 0.77 && d < 0.81 && Math.abs(seg - 0.5) < 0.09) ? '#f0d890' : '#34307a';
+      else if (d > 0.66) col = '#c9a24a';
+      else col = hash(xx + 99, yy + 99) > 0.985 ? '#9aa4e0' : '#1c2560';
+      px(c, X, Y, 1, 1, col);
     }
-    for (const [x, y] of [[35, 7], [40, 7], [34, 5], [38, 2], [35, 2]]) { const X = x * T + 8, Y = y * T + 8; px(c, X - 2, Y, 5, 1, '#c9a24a'); px(c, X, Y - 2, 1, 5, '#c9a24a'); }
+    const constel = pts => pts.forEach(([x, y], i) => {
+      if (i) { const [x0, y0] = pts[i - 1], n = Math.max(Math.abs(x - x0), Math.abs(y - y0)); for (let k = 2; k < n - 1; k += 2) px(c, RCX + Math.round(x0 + (x - x0) * k / n), RCY + Math.round(y0 + (y - y0) * k / n), 1, 1, '#7a84c8'); }
+      px(c, RCX + x, RCY + y, 1, 1, '#fff6c8'); px(c, RCX + x - 1, RCY + y, 3, 1, 'rgba(255,240,160,0.6)'); px(c, RCX + x, RCY + y - 1, 1, 3, 'rgba(255,240,160,0.6)');
+    });
+    constel([[-22, -4], [-16, -7], [-10, -6], [-5, -3], [-3, 3], [4, 2], [5, -4], [-5, -3]]); // büyük kepçe
+    constel([[6, 9], [10, 5], [14, 10], [18, 6], [21, 11]]); // kraliçe (W)
     // Gizli Kütüphane: kürsünün çevresinde yuvarlak mor halı
     for (let yy = -18; yy <= 18; yy++) for (let xx = -26; xx <= 26; xx++) {
       const d = (xx * xx) / (26 * 26) + (yy * yy) / (18 * 18);
@@ -1546,7 +1564,7 @@ const Castle = (() => {
 
   // ---------- Doğu kanadı: kilitli kapılar, teleskop ve eski kitap ----------
   const lockTiles = [...tilesOf('Q'), ...tilesOf('U')];
-  const scope = tilesOf('X')[0], lectern = tilesOf('O')[0];
+  const scope = [37.5, 3], lectern = tilesOf('O')[0]; // scope: 2x2 teleskobun önü (tileDist/nearTile için)
   const FORTUNES = [
     'Yıldızlar diyor ki: bugün başladığın işi bitireceksin.',
     'Kuzey yıldızı parlıyor: küçük adımlar seni uzağa götürecek.',
@@ -3156,6 +3174,83 @@ const Castle = (() => {
     }
   }
 
+  // Gözlemevi: kuzey duvarındaki kemerli pencerede saat kaç olursa olsun yıldızlı gece (hilal, göz kırpan yıldızlar,
+  // ara sıra kayan yıldız); odada süzülen yıldız tozu
+  const OBS_STARS = Array.from({ length: 26 }, (_, i) => ({ x: 3 + Math.floor(hash(i, 61) * 58), y: 3 + Math.floor(hash(i, 62) * 26), p: hash(i, 63) * 6, big: hash(i, 64) > 0.85 }));
+  function drawObservatory() {
+    const w = 4 * T, h = 2 * T, X0 = Math.round(36 * T - cam.x), Y0 = Math.round(-cam.y);
+    if (X0 > VW || X0 + w < 0 || Y0 > VH || Y0 + 9 * T < 0) return;
+    const archY = Y0 + 12;
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(X0 + w / 2, archY, w / 2 - 2, 10, 0, Math.PI, 2 * Math.PI); ctx.lineTo(X0 + w - 2, Y0 + h - 2); ctx.lineTo(X0 + 2, Y0 + h - 2); ctx.closePath(); ctx.clip();
+    const g = ctx.createLinearGradient(0, Y0, 0, Y0 + h); g.addColorStop(0, '#0a0d2a'); g.addColorStop(0.6, '#1a2156'); g.addColorStop(1, '#2c2a6a');
+    ctx.fillStyle = g; ctx.fillRect(X0, Y0, w, h);
+    ctx.globalAlpha = 0.18; for (let k = 0; k < w; k++) px(ctx, X0 + k, Y0 + 14 + Math.round(Math.sin(k * 0.12) * 4), 1, 5, '#b07ad8'); ctx.globalAlpha = 1; // samanyolu
+    for (const s of OBS_STARS) {
+      const v = Math.sin(t * 1.8 + s.p);
+      if (v < -0.5) continue;
+      px(ctx, X0 + s.x, Y0 + s.y, 1, 1, v > 0.5 ? '#ffffff' : '#aab8f0');
+      if (s.big && v > 0.6) { px(ctx, X0 + s.x - 1, Y0 + s.y, 3, 1, 'rgba(220,225,255,0.6)'); px(ctx, X0 + s.x, Y0 + s.y - 1, 1, 3, 'rgba(220,225,255,0.6)'); }
+    }
+    disc(ctx, X0 + 49, Y0 + 9, 5, d => (d > 20 ? '#e8dcb0' : '#f6eed0')); disc(ctx, X0 + 51, Y0 + 7, 5, () => '#101640'); // hilal
+    const sp = (t % 6) / 0.9;
+    if (sp < 1) for (let i = 0; i < 6; i++) { ctx.globalAlpha = 1 - i * 0.16; px(ctx, Math.round(X0 + 8 + sp * 40 - i * 2), Math.round(Y0 + 6 + sp * 12 - i * 0.6), 1, 1, '#ffffff'); }
+    ctx.globalAlpha = 1;
+    for (const k of [16, 32, 48]) px(ctx, X0 + k, Y0, 1, h, '#6a5230'); // pirinç çıtalar
+    ctx.restore();
+    for (let k = 1; k < w - 1; k++) { const e = (k - w / 2) / (w / 2 - 2), yy = Math.round(archY - Math.sqrt(Math.max(0, 1 - e * e)) * 10); px(ctx, X0 + k, yy - 1, 1, 2, '#c9a24a'); } // kemer
+    px(ctx, X0 + 1, archY, 1, h - 12, '#c9a24a'); px(ctx, X0 + w - 2, archY, 1, h - 12, '#c9a24a');
+    px(ctx, X0 - 1, Y0 + h - 2, w + 2, 2, '#b08a5a'); px(ctx, X0 - 1, Y0 + h - 2, w + 2, 1, '#d8b870'); // pervaz
+    for (let i = 0; i < 9; i++) { // odada süzülen yıldız tozu
+      const k = (t * 0.06 + hash(i, 71)) % 1, X = Math.round((34.3 + hash(i, 72) * 7.4) * T + Math.sin(t * 0.7 + i) * 6 - cam.x), Y = Math.round((8.6 - k * 6.5) * T - cam.y);
+      const a = Math.sin(k * Math.PI) * (0.5 + 0.5 * Math.sin(t * 3 + i));
+      if (a < 0.1 || X < 0 || X > VW || Y < 0 || Y > VH) continue;
+      ctx.globalAlpha = a; px(ctx, X, Y, 1, 1, '#fff0b0'); if (a > 0.7) { px(ctx, X - 1, Y, 3, 1, 'rgba(255,240,176,0.5)'); px(ctx, X, Y - 1, 1, 3, 'rgba(255,240,176,0.5)'); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  // Büyük teleskop: mor taş kaide, pirinç çatal, pencereye uzanan uzun pirinç boru; merceği ara sıra parlar
+  function drawTelescope() {
+    const X = Math.round(38 * T - cam.x), Y = Math.round(3 * T + 15 - cam.y);
+    if (X < -40 || X > VW + 40 || Y < -10 || Y > VH + 50) return;
+    ctx.fillStyle = 'rgba(10,10,40,0.3)'; ctx.beginPath(); ctx.ellipse(X + 1, Y, 12, 3, 0, 0, Math.PI * 2); ctx.fill();
+    px(ctx, X - 9, Y - 10, 18, 10, '#1e1a36'); px(ctx, X - 8, Y - 9, 16, 8, '#4a4278'); px(ctx, X - 8, Y - 9, 4, 8, '#5a5290'); px(ctx, X + 5, Y - 9, 3, 8, '#3a3466'); // kaide
+    px(ctx, X - 8, Y - 9, 16, 1, '#e3c27a'); px(ctx, X - 8, Y - 3, 16, 1, '#c9a24a');
+    px(ctx, X - 1, Y - 7, 2, 2, '#e3c27a');
+    px(ctx, X - 5, Y - 17, 2, 8, '#6a4a20'); px(ctx, X + 3, Y - 17, 2, 8, '#6a4a20'); px(ctx, X - 5, Y - 17, 1, 8, '#d8b060'); px(ctx, X + 3, Y - 17, 1, 8, '#d8b060'); // çatal
+    const ox = X, oy = Y - 16, dx = 0.55, dy = -0.835, nx = -dy, ny = dx; // boru ekseni ve normali
+    for (let k = -10; k <= 26; k += 0.5) {
+      const hw = k < -7 ? 1.5 : 2.5 + (k > 0 ? k / 26 : 0), band = [-7, 2, 14].some(b => Math.abs(k - b) < 1) || k > 24;
+      for (let s = -hw; s <= hw; s += 0.5) {
+        const edge = Math.abs(s) > hw - 0.6;
+        const col = k < -7 ? (edge ? '#1e1610' : '#3a2a1e') : edge ? '#4a3014' : band ? '#8a6428' : s < -hw / 3 ? '#f4dc90' : s > hw / 3 ? '#a87c38' : '#d8b060';
+        px(ctx, Math.round(ox + dx * k + nx * s), Math.round(oy + dy * k + ny * s), 1, 1, col);
+      }
+    }
+    const lx = Math.round(ox + dx * 26.5), ly = Math.round(oy + dy * 26.5);
+    px(ctx, lx - 1, ly - 1, 3, 3, '#8ab0e8'); px(ctx, lx - 1, ly - 1, 1, 1, '#e8f0ff');
+    if (Math.sin(t * 1.3) > 0.93) { px(ctx, lx - 3, ly, 7, 1, 'rgba(255,255,255,0.8)'); px(ctx, lx, ly - 3, 1, 7, 'rgba(255,255,255,0.8)'); }
+  }
+  // Gezegen modeli: pirinç ayak üstünde güneş, çevresinde farklı hızlarda dönen üç gezegen (biri halkalı)
+  const ORRERY = [{ r: 6, sp: 1.1, col: '#8ab0e8', s: 1 }, { r: 9, sp: 0.7, col: '#e07a5a', s: 2 }, { r: 12, sp: 0.42, col: '#d8b870', s: 2, ring: true }];
+  function drawOrrery() {
+    const X = Math.round(40 * T + 8 - cam.x), Y = Math.round(3 * T + 15 - cam.y);
+    if (X < -20 || X > VW + 20 || Y < -10 || Y > VH + 40) return;
+    const cy = Y - 17;
+    ctx.fillStyle = 'rgba(10,10,40,0.3)'; ctx.beginPath(); ctx.ellipse(X, Y, 7, 2, 0, 0, Math.PI * 2); ctx.fill();
+    px(ctx, X - 5, Y - 3, 10, 3, '#3a2818'); px(ctx, X - 4, Y - 3, 8, 1, '#8a6440'); px(ctx, X - 1, cy, 2, Y - 3 - cy, '#a07a40'); px(ctx, X - 1, cy, 1, Y - 3 - cy, '#e3c27a');
+    for (const o of ORRERY) for (let a = 0; a < 6.28; a += 0.35) px(ctx, Math.round(X + Math.cos(a) * o.r), Math.round(cy + Math.sin(a) * o.r * 0.4), 1, 1, 'rgba(201,162,74,0.45)');
+    const pl = ORRERY.map(o => { const a = t * o.sp + o.r; return { ...o, x: Math.round(X + Math.cos(a) * o.r), y: Math.round(cy + Math.sin(a) * o.r * 0.4), front: Math.sin(a) > 0 }; });
+    const planet = p => { px(ctx, p.x - (p.s >> 1), p.y - (p.s >> 1), p.s + 1, p.s, p.col); if (p.ring) px(ctx, p.x - 3, p.y, 7, 1, '#f0e0a8'); };
+    pl.filter(p => !p.front).forEach(planet);
+    disc(ctx, X, cy, 3, d => (d > 6 ? '#f0a030' : '#ffe070')); px(ctx, X - 1, cy - 1, 1, 1, '#fff6c8');
+    pl.filter(p => p.front).forEach(planet);
+  }
+  const OBS_PROPS = [
+    { kind: 'prop', x: 38 * T, y: 3 * T + 15, draw: drawTelescope },
+    { kind: 'prop', x: 40 * T + 8, y: 3 * T + 15, draw: drawOrrery },
+  ];
+
   const petFollow = { x: 0, y: 0, trail: [] };
   function updatePet() {
     const tr = petFollow.trail, lastP = tr[tr.length - 1];
@@ -3486,8 +3581,8 @@ const Castle = (() => {
     drawDynamic();
     updatePet();
     const petActor = { kind: 'pet', x: petFollow.x, y: petFollow.y - 0.5 }; // aynı hizadaysa oyuncunun arkasında
-    drawLake(); drawGrounds(); drawCamp(); drawAviary(); drawPlot(); drawWinter(); drawRooms(); drawPetals(); drawMagicGarden(); drawGlasses(); drawRings(); drawBalls(); drawOwlHearts(); drawHunt(); drawTrophies();
-    const actors = [...NPCS.filter(n => !FREE_FLYERS.has(n.kind)), player, petActor, ...othersMap.values(), ...roamers, ...CAMP_PROPS].sort((a, b) => a.y - b.y);
+    drawLake(); drawGrounds(); drawCamp(); drawAviary(); drawObservatory(); drawPlot(); drawWinter(); drawRooms(); drawPetals(); drawMagicGarden(); drawGlasses(); drawRings(); drawBalls(); drawOwlHearts(); drawHunt(); drawTrophies();
+    const actors = [...NPCS.filter(n => !FREE_FLYERS.has(n.kind)), player, petActor, ...othersMap.values(), ...roamers, ...CAMP_PROPS, ...OBS_PROPS].sort((a, b) => a.y - b.y);
     for (const a of actors) drawActor(a);
     drawBirds(); // yanındaki kuş omzunun üstünde, diğerleri kuşhanedeki ağaçta
     if (player.seated && Math.sin(t * 5) > 0.3) px(ctx, Math.round(player.x - cam.x + 5), Math.round(player.y - cam.y - 2), 1, 1, '#ffe9a0');
@@ -3520,6 +3615,7 @@ const Castle = (() => {
     ...(fountain ? [{ x: fountain.x, y: fountain.y, r: 34, a: 0.6, col: '150,210,255', glow: 0.12 }] : []),
     { x: TENT[0] * T + 24, y: TENT[1] * T + 12, r: 36, a: 0.6, col: '255,200,120', glow: 0.14, flick: 0.6 }, // köşkün fenerleri
     { x: 29.5 * T, y: -4.5 * T, r: 64, a: 0.55, col: '255,225,170', glow: 0.08 }, // kuşhanenin kubbesinden giren sıcak ışık
+    { x: 38 * T, y: 2 * T + 4, r: 58, a: 0.5, col: '140,160,255', glow: 0.16 }, // gözlemevinin penceresinden yıldız ışığı
     ...BOATS.map(([x, y]) => ({ x: x + 13, y: y + 4, r: 22, a: 0.6, col: '255,200,120', glow: 0.14, flick: 0.5 })),
     { x: RUNE[0], y: RUNE[1] - 5, r: 22, a: 0.5, col: '120,220,255', glow: 0.14 },
     ...fireplaces.map(([x, y]) => ({ x: x * T + 8, y: y * T + 18, r: 44, a: 0.85, col: '255,150,70', glow: 0.2, flick: 1.4 })),
@@ -3574,6 +3670,7 @@ const Castle = (() => {
     lc.clearRect(0, 0, VW, VH);
     lc.fillStyle = D.ambient;
     lc.fillRect(0, 0, VW, VH);
+    lc.fillStyle = 'rgba(14,16,52,0.32)'; lc.fillRect(34 * T - cam.x, -cam.y, 8 * T, 9 * T); // gözlemevinde günün her saati gece
     lc.globalCompositeOperation = 'destination-out';
     const vis = [];
     for (const L of live) {
@@ -3825,7 +3922,7 @@ const Castle = (() => {
     if (pot && Math.hypot(player.x - pot.X - 8, player.y - pot.Y - 10) < 40) return say('Kazan', Odam.brewStatus(), { x: pot.X + 8, y: pot.Y });
     const tx = Math.floor(mx / T), ty = Math.floor(my / T);
     if (LOCKS[at(tx, ty)] && !LOCKS[at(tx, ty)].open()) return toast(lockMsg(at(tx, ty)));
-    if (scope && tx === scope[0] && ty === scope[1]) return nearTile(scope, 40) ? lookScope() : toast('Teleskoba bakmak için yanına git.');
+    if (scope && at(tx, ty) === 'X') return nearTile(scope, 40) ? lookScope() : toast('Teleskoba bakmak için yanına git.');
     if (lectern && tx === lectern[0] && ty === lectern[1]) return nearTile(lectern, 40) ? readBook() : toast('Kitabı okumak için yanına git.');
     if (player.seated || player.toSeat) return toast('Odak bitince gezebilirsin!');
     const p = walkable(tx, ty) && findPath(...tileOf(player), tx, ty);
