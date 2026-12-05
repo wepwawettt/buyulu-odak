@@ -594,7 +594,7 @@ dialog.recap { width: min(420px, calc(100vw - 32px)); text-align: center; }
 .recap-months { display: flex; align-items: flex-end; gap: 4px; height: 80px; margin: 6px 0; }
 .recap-months i { flex: 1; background: var(--panel-2); box-shadow: 0 0 0 1px var(--ink); }
 .recap-months i.on { background: var(--gold); }
-.recap-pet-cv { width: 144px; height: 96px; image-rendering: pixelated; margin: 0 auto; display: block; }
+.recap-pet-cv { width: 144px; height: 120px; image-rendering: pixelated; margin: 0 auto; display: block; }
 .recap-img { width: 216px; max-width: 100%; margin: 4px auto; display: block; box-shadow: 0 0 0 2px var(--ink); }
 .recap-dots { display: flex; justify-content: center; gap: 6px; margin: 12px 0; }
 .recap-dots i { width: 8px; height: 8px; background: var(--panel-2); }
@@ -609,7 +609,7 @@ dialog.recap .recap-card .row { justify-content: center; }
 .castle-music input[type=range] { accent-color: var(--gold); width: 110px; }
 
 /* Evcil hayvan koleksiyonu */
-.pet-cv { width: 66px; height: 48px; image-rendering: pixelated; flex: none; }
+.pet-cv { width: 72px; height: 60px; image-rendering: pixelated; flex: none; }
 .pet-now { display: flex; align-items: center; gap: 10px; }
 .pet-now > div { flex: 1; min-width: 0; }
 .pet-now b { display: block; font-weight: normal; font-size: 24px; color: var(--gold); }
@@ -618,13 +618,14 @@ dialog.recap .recap-card .row { justify-content: center; }
 .pet-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .pet-list li { display: flex; align-items: center; gap: 8px; background: var(--panel-2); box-shadow: 0 0 0 2px var(--ink); padding: 2px 8px; font-size: 18px; }
 .pet-list li span { flex: 1; }
-.pet-list .pet-cv { width: 44px; height: 32px; }
+.pet-list .pet-cv { width: 48px; height: 40px; }
 .pet-album { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .pet-card { background: var(--panel-2); box-shadow: 0 0 0 2px var(--ink); text-align: center; padding: 4px 2px; opacity: .6; }
 .pet-card.got { opacity: 1; }
-.pet-card .pet-cv { width: 55px; height: 40px; display: block; margin: 0 auto; }
+.pet-card .pet-cv { width: 54px; height: 45px; display: block; margin: 0 auto; }
 .pet-card small { display: block; font-size: 15px; line-height: 1; }
 .pet-card i { display: block; font-style: normal; font-size: 13px; color: #f2d27a; }
+.pet-card i.r0 { color: #a8a0b8; } .pet-card i.r1 { color: #8ad08a; } .pet-card i.r2 { color: #8ab8f0; } .pet-card i.r3 { color: #f2d27a; } /* nadirlik: yaygın, az bulunur, nadir, çok nadir */
 
 .ticket-info { text-align: center; color: #f2d27a; font-size: 18px; margin: 0 0 8px; }
 

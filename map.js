@@ -221,8 +221,11 @@ const Castle = (() => {
   const stairFixed = () => STAIR.k >= 1;
   // Kış Şenliği'nde Büyük Salon'daki iki süslü ağaç (HALL_TREES) geçilmez
   function winterTree(x, y) { return (x === 12 || x === 22) && y === 4 && typeof Events !== 'undefined' && Events.active() === 'kis'; }
+  // Kuşhanedeki ağacın arkası: ağaç zemine çizildiği için orada duran (oyuncu ya da hayvan) yaprakların üstündeymiş gibi görünürdü
+  function behindTree(x, y) { return x >= 28 && x <= 30 && y >= -6 && y <= -5; }
   function walkable(x, y) {
     const ch = at(x, y);
+    if (behindTree(x, y)) return false;
     if (ch === 'v') return stairFixed() && y >= 4 && y <= 6 && (x === STAIR.cols[STAIR.to] || x === STAIR.cols[STAIR.to] + 1);
     if (LOCKS[ch]) return LOCKS[ch].open(); // sınıfı gelene kadar kilitli
     if (winterTree(x, y)) return false; // Kış Şenliği'nde salondaki süslü ağaçlar
@@ -1751,6 +1754,8 @@ const Castle = (() => {
     if (nearTile(PLOT, 24)) return { fn: tendPlot, d: 0 };
     if (Events.active() === 'kis' && Math.hypot(player.x - ADVENT[0] * T - 16, player.y - ADVENT[1] * T - 26) < 22) return { fn: openAdvent, d: adventState().open.includes(new Date().getDate()) ? 10 : 0 };
     if (nearTile(PORTAL, 22)) return { fn: enterArena, d: 0 };
+    const wn = wishNear(); // kuşhanedeki istekler ağaçtan ve dolaşan hayvanlardan önce
+    if (wn) return wn;
     if (nearTile(TREE, 26)) return { fn: talkTree, d: tileDist(TREE) };
     if (nearTile(RACK, 22)) return { fn: readWands, d: tileDist(RACK) };
     if (nearTile(BOARD, 22)) return { fn: readDuelBoard, d: tileDist(BOARD) };
@@ -1794,7 +1799,7 @@ const Castle = (() => {
   }
 
   // ---------- Yol bulma (karo ızgarasında BFS) ----------
-  function findPath(sx, sy, tx, ty) {
+  function findPath(sx, sy, tx, ty, ok = walkable) {
     if (sx === tx && sy === ty) return [];
     const key = (x, y) => (y + NORTH) * MW + x;
     const prev = new Map([[key(sx, sy), -1]]);
@@ -1803,7 +1808,7 @@ const Castle = (() => {
       const [x, y] = q[i];
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = x + dx, ny = y + dy, k = key(nx, ny);
-        if (!walkable(nx, ny) || prev.has(k)) continue;
+        if (!ok(nx, ny) || prev.has(k)) continue;
         prev.set(k, key(x, y));
         if (nx === tx && ny === ty) {
           const out = [];
@@ -1917,7 +1922,7 @@ const Castle = (() => {
     } else player.moving = false;
 
     for (const n of NPCS) updateNpc(n, dt);
-    if (inYoldas() && !yoldasWelcomed) { yoldasWelcomed = true; say('Yoldaşlar Odası', 'Kuşhaneye hoş geldin! İlmiye ve Cüneyt ağacın dallarında. Bir dalın yanında E\'ye basarsan o kuş seninle gelir; koleksiyonundaki yaratıklar da burada dolaşır.', { x: player.x, y: player.y - 16 }, 5); }
+    if (inYoldas() && !yoldasWelcomed) { yoldasWelcomed = true; say('Yoldaşlar Odası', 'Kuşhaneye hoş geldin! Koleksiyonundaki kuşlar ağacın dallarında tüner; bir dalın yanında E\'ye basarsan o kuş seninle gelir. Diğer hayvanların da burada dolaşır. Başında balon olan hayvan bir şey istiyor: molada isteğini karşıla!', { x: player.x, y: player.y - 16 }, 5); }
     updateFishing(); updateRace(); updateRoamers(dt); updateHunt();
     for (const o of othersMap.values()) {
       const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy);
@@ -1997,6 +2002,7 @@ const Castle = (() => {
     { id: 'fish1', cat: 'castle', giver: 'Bahçıvan Hollis', where: 'Göl', reward: 2, ask: 'Bir molada iskelenin ucunda bir balık yakala.', need: 1, count: c => c.fish || 0 },
     { id: 'race1', cat: 'castle', giver: 'Hoca Swift', where: 'Uçuş sahası', reward: 2, ask: 'Bir molada halka yarışını bitir.', need: 1, count: c => c.race || 0 },
     { id: 'owls', cat: 'castle', giver: 'Pip', where: 'Baykuşhane', reward: 2, ask: 'Bir molada baykuşhanedeki dört baykuşu besle (tüneklerine gidip E).', need: 1, count: c => c.owls || 0 },
+    { id: 'pets', cat: 'castle', giver: 'Pip', where: 'Baykuşhane', reward: 2, ask: 'Bir molada kuşhanedeki hayvanlarının isteklerini karşıla (başlarındaki balona bak).', need: 1, count: c => c.pets || 0, ok: () => Pet.roam().length + Pet.birds().length > 0 },
     { id: 'books', cat: 'castle', giver: 'Madam Quillby', where: 'Kütüphane', reward: 2, ask: 'Bir molada kalede kaybolan üç kitabımı bulup getir.', need: 1, count: c => c.books || 0 },
     { id: 'ball', cat: 'castle', giver: 'Madam Velora', where: 'Kehanet Kulesi', reward: 2, ask: 'Bir molada büyük kristal küreye bak.', need: 1, count: c => c.ball || 0 },
     { id: 'pumpkin', cat: 'castle', giver: 'Bahçıvan Hollis', where: 'Kulübenin bahçesi', reward: 2, ask: 'Kulübenin önündeki bahçene git: tohum ek, balkabağını sula ya da hasat et.', need: 1, count: c => c.pumpkin || 0 },
@@ -2049,7 +2055,7 @@ const Castle = (() => {
   // Günün üç görevi teslim edilince sırayla ek görevler gelir. Altın vermez, 1 mühür verir; mühürler haftalık kartta birikir
   // (pazartesi sıfırlanır): 5. mühürde +1 mola hakkı, 10. mühürde mühür sandığı (+5 altın). Böylece istenen kadar görev
   // yapılabilir ama altın kontrolsüz artmaz. Ek görevin ilerlemesi verildiği andaki sayaçtan itibaren sayılır.
-  const NO_EXTRA = new Set(['goal', 'water', 'fount', 'owls', 'ball', 'pumpkin', 'brew', 'gather2', 'sky', 'oldbook']); // günde bir kez yapılabilenler
+  const NO_EXTRA = new Set(['goal', 'water', 'fount', 'owls', 'pets', 'ball', 'pumpkin', 'brew', 'gather2', 'sky', 'oldbook']); // günde bir kez yapılabilenler
   const SEAL_TICKET = 5, SEAL_CHEST = 10, CHEST_COINS = 5;
   const weekKey = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.toLocaleDateString('sv'); };
   function sealWeek() {
@@ -2459,25 +2465,132 @@ const Castle = (() => {
   function updateRoamers(dt) {
     const list = Pet.roam();
     if (list.length !== roamers.length || list.some((p, i) => p.id !== roamers[i].id)) {
-      roamers = list.map((p, i) => ({ ...p, kind: 'roam', x: (27 + (i % 5)) * T + 8, y: (-2 + (i % 2)) * T + 12, tx: 0, ty: 0, wait: Math.random() * 2 })); // kuşhane
+      // phase: her hayvanın kendi animasyon zamanı (eskiden x'e bağlıydı, yürürken titriyordu); speed: kendi yürüme hızı
+      roamers = list.map((p, i) => ({ ...p, kind: 'roam', x: (26 + i * 2) * T + 8, y: -1 * T + 12, path: [], wait: Math.random() * 2, phase: Math.random() * 10, speed: 11 + Math.random() * 5 })); // kuşhane
     } else list.forEach((p, i) => (roamers[i].info = p.info));
     for (const r of roamers) {
       if ((r.wait -= dt) > 0) continue;
-      const dx = r.tx - r.x, dy = r.ty - r.y, d = Math.hypot(dx, dy);
-      if (!r.tx || d < 1) {
+      if (!r.path.length) { // yeni hedef: kuşhanede rastgele bir yer (karonun ortası değil, biraz kaymış)
+        const sx = Math.floor(r.x / T), sy = Math.floor((r.y - 4) / T);
         for (let k = 0; k < 10; k++) {
-          const gx = 25 + Math.floor(Math.random() * 9), gy = -7 + Math.floor(Math.random() * 7);
-          if (!SOLID.has(at(gx, gy))) { r.tx = gx * T + 4 + Math.random() * 8; r.ty = gy * T + 10 + Math.random() * 4; break; }
+          const gx = 25 + Math.floor(Math.random() * 9), gy = -7 + Math.floor(Math.random() * 7), p = roamOk(gx, gy) && findPath(sx, sy, gx, gy, roamOk);
+          if (p && p.length) { r.path = p.map(([x, y]) => [x * T + 8, y * T + 12]); const e = r.path[r.path.length - 1]; e[0] += Math.round(Math.random() * 8 - 4); e[1] += Math.round(Math.random() * 6 - 3); break; }
         }
-        r.wait = 1 + Math.random() * 3;
+        r.wait = 0.4 + Math.random() * 1.2;
         continue;
       }
-      const s = Math.min(d, 16 * dt);
-      r.x += dx / d * s; r.y += dy / d * s; r.dir = dx < 0 ? 'left' : 'right';
+      while (r.path.length > 1 && roamLine(r.x, r.y, ...r.path[1])) r.path.shift(); // görebildiği noktaya kestirmeden, çapraz yürür
+      const [tx, ty] = r.path[0], dx = tx - r.x, dy = ty - r.y, d = Math.hypot(dx, dy);
+      if (d < 0.5) { r.path.shift(); if (!r.path.length) r.wait = 1.5 + Math.random() * 4; continue; } // varınca biraz oyalanır
+      const hop = Scene.petMove(r.species) === 'hop' ? 1.8 * Math.abs(Math.sin((t + r.phase) * 9)) : 1; // zıplayanlar havadayken ilerler
+      const s = Math.min(d, r.speed * hop * dt);
+      r.x += dx / d * s; r.y += dy / d * s; if (Math.abs(dx) > 2) r.dir = dx < 0 ? 'left' : 'right';
     }
   }
+  const roamLine = (x0, y0, x1, y1) => { // iki nokta arası düz yol (hayvanın iki yanı dahil) hep basılabilir karolardan mı geçiyor
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n, ty = Math.floor((y - 4) / T);
+      if (!roamOk(Math.floor((x - 3) / T), ty) || !roamOk(Math.floor((x + 3) / T), ty)) return false;
+    }
+    return true;
+  };
+  // Kuşhanede hayvanların basabileceği karolar: eşyalar ve ağacın arkası olmaz
+  const roamOk = (x, y) => x >= 25 && x <= 33 && y >= -7 && y <= -1 && !SOLID.has(at(x, y)) && !behindTree(x, y);
   const roamerNear = () => roamers.find(r => Math.hypot(r.x - player.x, r.y - player.y) < 18);
   const ROAM_LINES = ['mutlu mutlu dolaşıyor.', 'minderinde kıvrılıp kubbeden gökyüzünü izliyor.', 'seni görünce sevindi!', 'ağacın altında kuşları seyrediyor.', 'kuş banyosunun kenarında su içiyor.'];
+
+  // ===== Kuşhane: hayvanlarının istekleri (günlük etkinlik) =====
+  // Her gün kuşhanedeki hayvanlarından en fazla üçünün başında bir düşünce balonu belirir: yem (yemlikten), su (kuş
+  // banyosundan), oyuncak (oyuncak köşesinden) ya da sevgi. Eşyayı alıp hayvana götürürsün (E). Hepsi bitince ödül.
+  // data.petWish = { date, list: [{ id, need, done }], paid }
+  const WISH = {
+    yem: { want: 'acıkmış', src: 'Yemlikten yem getir.', take: 'Yem kabını doldurdun', thanks: 'Afiyetle yedi.' },
+    su: { want: 'susamış', src: 'Kuş banyosundan su getir.', take: 'Kuş banyosundan bir kap su aldın', thanks: 'Kana kana içti.' },
+    oyuncak: { want: 'oyun oynamak istiyor', src: 'Oyuncak köşesinden bir oyuncak getir.', take: 'Oyuncak köşesinden bir çıngırak aldın', thanks: 'Çıngırakla oynamaya bayıldı.' },
+    sevgi: { want: 'sevilmek istiyor', src: 'Yanına gidip E ile sev.', thanks: 'Sana sokulup gözlerini kırpıştırdı.' },
+  };
+  const WISH_SRC = { yem: [32, -1], su: [27, -2], oyuncak: [31, -6] }; // yemlik, kuş banyosu, oyuncak köşesi
+  let carry = null; // elinde götürdüğün: 'yem' | 'su' | 'oyuncak'
+  const wishHearts = []; // isteği karşılanan hayvanın üstünden yükselen kalpler
+  const aviaryPets = () => [...Pet.roam(), ...Pet.birds()];
+  const present = id => aviaryPets().some(p => p.id === id);
+  function wishState() {
+    let st = data.petWish;
+    if (!st || st.date !== todayKey() || (!st.list.length && aviaryPets().length)) {
+      const needs = Object.keys(WISH), pool = aviaryPets().sort(() => Math.random() - 0.5).slice(0, 3);
+      st = data.petWish = { date: todayKey(), list: pool.map(p => ({ id: p.id, need: needs[Math.floor(Math.random() * needs.length)] })) };
+      save();
+    }
+    return st;
+  }
+  const openWishes = () => wishState().list.filter(w => !w.done && present(w.id));
+  const wishOf = id => openWishes().find(w => w.id === id) || null;
+  const petName = id => aviaryPets().find(p => p.id === id)?.name || 'Hayvanın';
+  function wishTalk(w, name, anchor) { // isteği olan hayvanın yanında E
+    if (w.need !== 'sevgi' && carry !== w.need) return say(name, `${name} ${WISH[w.need].want}. ${WISH[w.need].src}`, anchor, 4);
+    const no = canPlay('Hayvan bakımı');
+    if (no) return say(name, no, anchor, 4);
+    w.done = true;
+    if (carry === w.need) carry = null;
+    wishHearts.push({ x: anchor.x, y: anchor.y, t0: t });
+    const st = wishState(), left = openWishes().length, done = st.list.filter(q => q.done).length;
+    if (left || st.paid) { save(); return say(name, `${name} çok mutlu! ${WISH[w.need].thanks}${left ? ` (${done}/${st.list.length})` : ''}`, anchor, 4); }
+    st.paid = true;
+    say('Yoldaşlar Odası', `${name} çok mutlu! Bugün bütün hayvanlarının istekleri karşılandı.${spendTicket('petWishDay', 3)}`, anchor, 5);
+    bump('pets');
+  }
+  function takeWish(kind) {
+    const [x, y] = WISH_SRC[kind], w = openWishes().find(q => q.need === kind);
+    carry = kind;
+    say('Yoldaşlar Odası', `${WISH[kind].take}; ${petName(w.id)} bekliyor.`, { x: x * T + 8, y: y * T }, 3);
+  }
+  function wishNear() { // kuşhanede E: isteği olan dolaşan hayvan ya da istenen eşyanın yeri (ağaçtakiler talkTree'de)
+    if (!inYoldas()) return null;
+    const open = openWishes();
+    if (!open.length) return null;
+    for (const r of roamers) {
+      const w = open.find(q => q.id === r.id);
+      if (w && Math.hypot(r.x - player.x, r.y - player.y) < 20) return { fn: () => wishTalk(w, r.name, { x: r.x, y: r.y - 12 }), d: 0 };
+    }
+    for (const [kind, p] of Object.entries(WISH_SRC)) if (carry !== kind && open.some(q => q.need === kind) && nearTile(p, 20)) return { fn: () => takeWish(kind), d: 0 };
+    return null;
+  }
+  const WISH_ICON = { // düşünce balonundaki simgeler (7x6)
+    yem: { rows: ['..Y.y..', '.y.Y.Y.', 'KbbbbbK', '.KbbbK.', '..KKK..'], pal: { Y: '#f0d060', y: '#c8a040', b: '#a06a3a', K: '#5a3a20' } },
+    su: { rows: ['...B...', '..BBB..', '.BbBBB.', '.BbBBB.', '..BBB..'], pal: { B: '#4a98e0', b: '#c8e8ff' } },
+    oyuncak: { rows: ['...K...', '..YYY..', '.YyYYY.', '.YyYYY.', 'YYYYYYY', '...K...'], pal: { Y: '#e3b23c', y: '#fff0a0', K: '#7a5a20' } },
+    sevgi: { rows: ['.PP.PP.', 'PpPPPPP', 'PPPPPPP', '.PPPPP.', '..PPP..', '...P...'], pal: { P: '#f06890', p: '#ffc0d0' } },
+  };
+  function thought(X, Y, kind) { // (X, Y): balonun altındaki küçük kabarcığın yeri (ekran)
+    X = Math.round(X); Y = Math.round(Y);
+    const bx = X - 6, by = Y - 12, ic = WISH_ICON[kind];
+    px(ctx, bx + 1, by, 11, 10, '#2a2030'); px(ctx, bx, by + 1, 13, 8, '#2a2030'); px(ctx, bx + 1, by + 1, 11, 8, '#fffaf0');
+    px(ctx, X - 2, Y - 2, 3, 3, '#2a2030'); px(ctx, X - 1, Y - 1, 1, 1, '#fffaf0'); // kabarcık
+    sprite(ctx, ic.rows, ic.pal, bx + 3, by + 2 + (ic.rows.length < 6 ? 1 : 0));
+  }
+  function drawWishes() {
+    if (!inYoldas()) { carry = null; return; } // kuşhaneden çıkınca elindeki kap yerine bırakılır
+    const bob = Math.round(Math.sin(t * 3)), open = openWishes();
+    for (const w of open) {
+      const r = roamers.find(q => q.id === w.id), b = !r && treeBirds().find(q => q.id === w.id);
+      if (r) {
+        const h = (r.info.stage >= 2 ? 17 : 11) + (Scene.petMove(r.species) === 'fly' ? 10 : 0);
+        thought(r.x - cam.x + 4, r.y - cam.y - h + bob, w.need);
+      } else if (b) thought(b.branch[0] - cam.x + 4, b.branch[1] - cam.y - 7 + bob, w.need);
+    }
+    if (carry) { const ic = WISH_ICON[carry]; sprite(ctx, ic.rows, ic.pal, Math.round(player.x - cam.x) - 3, Math.round(player.y - cam.y) - 25 + bob); } // elindeki (başının üstünde)
+    for (let i = wishHearts.length - 1; i >= 0; i--) {
+      const h = wishHearts[i], k = (t - h.t0) / 1.6;
+      if (k > 1) { wishHearts.splice(i, 1); continue; }
+      ctx.globalAlpha = 1 - k;
+      for (const [dx, ph] of [[-5, 0], [3, 0.3], [-1, 0.6]]) {
+        const kk = Math.max(0, k - ph * 0.3), X = Math.round(h.x - cam.x + dx), Y = Math.round(h.y - cam.y - kk * 14);
+        px(ctx, X, Y, 1, 1, '#f06890'); px(ctx, X + 2, Y, 1, 1, '#f06890'); px(ctx, X, Y + 1, 3, 1, '#f06890'); px(ctx, X + 1, Y + 2, 1, 1, '#f06890');
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
 
   // ===== Göl: derin, karanlık ve gizemli. Fenerli sandallar, yüzen fenerler, sis, adada parlayan rün taşı,
   // derinden yükselen kabarcıklar ve ara sıra yüzeye çıkan dev yaratığın kolu. Kış Şenliği'nde kara buz ve çatlaklar.
@@ -3074,57 +3187,59 @@ const Castle = (() => {
     sprite(c, kedi ? BEANIE : HAT, pal, x - 6, y - (kedi ? 14 : 15), flip);
   }
 
-  // Evcil hayvan: oyuncunun yürüdüğü yolu birkaç adım geriden izler (duvarlardan geçmez)
-  // ===== Gerçek yoldaşlar: İlmiye (sultan papağanı) ve Cüneyt (muhabbet kuşu) =====
-  // Biri yanında gezer: kalede başının üstünde uçar, durunca omzuna konar; Odam'da pencere pervazında oturur.
-  // Diğerleri kuşhanedeki ağacın dallarında bekler. Kuşhanede ağacın yanında E'ye basınca o daldaki kuş seninle gelir.
+  // ===== Kuşlar: sultan papağanı ve muhabbet kuşu da yumurtadan çıkan evcil hayvan türü (İlmiye ve Cüneyt de) =====
+  // Yanındaki hayvan kuşsa yürümez: kalede başının üstünde uçar, durunca omzuna konar; Odam'da pencere pervazında oturur.
+  // Koleksiyondaki diğer kuşlar kuşhanedeki ağacın dallarında bekler; dalın yanında E'ye basınca o kuş seninle gelir.
   const BIRD_FLY = {
     ilmiye: { rows: ['.y.....', '.yyY...', '.GYYEB.', 'GGYOY..', 'GWwGG..', 'TGgg...', 'T......'], flap: { 4: 'GGGGG..', 3: 'WwYOY..' } },
     cuneyt: { rows: ['..WW...', '.WWWEC.', '.WWWWB.', 'WgwWW..', 'WgwgW..', 'TWW....', 'T......'], flap: { 3: 'WWWWW..', 4: 'gwgwW..' } },
+    baykus: { rows: ['.a...a.', '.aAAAa.', '.WEWEW.', '.WWPWW.', '.AwAwA.', '..AAA..', '..d.d..'], flap: { 2: 'aWEWEWa', 3: 'AWWPWWA', 4: 'aAwAwAa' } },
+    anka: { rows: ['..Y....', '..RY...', '.AAAEP.', 'RAAhA..', 'RrAWA..', 'rRaa...', 'R......'], flap: { 3: 'RRRRR..', 4: 'YrRWA..' } },
   };
   const TREE = tilesOf(']')[0];
-  const BIRDS = {
-    ilmiye: { name: 'İlmiye', branch: [TREE[0] * T - 4, TREE[1] * T - 1], talk: ['Cik cik! Bu dal en güzel dal.', 'İlmiye tepeliğini kabartıp kubbeden gökyüzüne baktı.', 'Fiyuuu-fit! (Hoş geldin ıslığı.)', 'İlmiye Cüneyt\'e laf yetiştiriyor.'] },
-    cuneyt: { name: 'Cüneyt', branch: [TREE[0] * T + 21, TREE[1] * T - 6], talk: ['Cüneyt cıvıl cıvıl öttü: "Cik! Cik cik!"', 'Cüneyt başını yana eğip seni dinliyor.', 'Cüneyt tüylerini kabartıp top gibi oldu.', 'Cüneyt kuş banyosuna bakıp bir dalış planlıyor.'] },
-  };
-  const companion = () => (BIRDS[data.companion] ? data.companion : 'ilmiye');
-  const birdSt = Object.fromEntries(Object.keys(BIRDS).map(id => [id, { x: 0, y: 0, still: 0 }]));
+  // Ağaçtaki tünekler birbirinden uzak: sol ve sağ dalın ucu, ağacın tepesi, salıncak, sol yaprak kümesi (drawPerchTree ile aynı ölçüler)
+  const TCX = TREE[0] * T + 8, TBASE = TREE[1] * T + 9;
+  const BRANCHES = [[TCX - 15, TBASE - 11], [TCX + 15, TBASE - 15], [TCX + 1, TBASE - 40], [TCX - 10, TBASE], [TCX - 14, TBASE - 30]];
+  const flyKind = sp => Scene.BIRD_SPECIES[sp]; // tür -> BIRD_FLY / BIRD_PAL çizimi
+  const treeBirds = () => Pet.birds().map((b, i) => ({ ...b, branch: BRANCHES[i] }));
+  const petBird = { x: 0, y: 0, still: 0 }; // yanındaki kuşun uçuş durumu
   const inYoldas = () => player.y < 0; // kuzey kanadı = kuşhane
   let yoldasWelcomed = false;
   function treeBird() { // ağacın yanında hangi daldaki kuşa yakınsın
-    const ids = Object.keys(BIRDS);
-    return ids.reduce((best, id) => (Math.abs(BIRDS[id].branch[0] - player.x) < Math.abs(BIRDS[best].branch[0] - player.x) ? id : best), ids[0]);
+    const d = b => Math.hypot(b.branch[0] - player.x, (b.branch[1] - player.y) * 0.4);
+    return treeBirds().reduce((best, b) => (!best || d(b) < d(best) ? b : best), null);
   }
   function talkTree() {
-    const id = treeBird(), b = BIRDS[id], at0 = { x: b.branch[0], y: b.branch[1] - 8 };
-    if (id === companion()) return say(b.name, b.talk[Math.floor(Math.random() * b.talk.length)], at0, 4);
-    const old = BIRDS[companion()].name;
-    data.companion = id; save(); render();
-    say(b.name, `${b.name} artık seninle geliyor! ${old} ağaçta bekleyecek.`, at0, 5);
+    const b = treeBird();
+    if (!b) return say('Tünek ağacı', 'Dallar şimdilik boş. Yumurtandan bir kuş çıkarsa burada tüner.', { x: TREE[0] * T + 8, y: TREE[1] * T - 30 }, 4);
+    const w = wishOf(b.id);
+    if (w) return wishTalk(w, b.name, { x: b.branch[0], y: b.branch[1] - 6 }); // önce isteği (sonra E ile yanına alınır)
+    const old = Pet.title(), wasBird = Pet.bird();
+    Pet.chooseId(b.id);
+    Object.assign(petBird, { x: b.branch[0], y: b.branch[1], ready: true, wasHome: true, transit: false }); // daldan omzuna uçar
+    say(b.name, `${b.name} artık seninle geliyor! ${old} ${wasBird ? 'ağaçta bekleyecek' : 'burada dolaşacak'}.`, { x: b.branch[0], y: b.branch[1] - 8 }, 5);
   }
   function birdSprite(id, X, Y, flip, over, outline) { // ağaçtayken koyu dış hat (yaprakların üstünde belli olsun); omzunda ve uçarken hatsız, daha sevimli
-    const f = BIRD_FLY[id], sil = f.rows.map((r, i) => (over && over[i]) || r), K = { ...Object.fromEntries([...'yYGgWwTOEBC'].map(ch => [ch, '#1e1726'])) };
+    const f = BIRD_FLY[id], sil = f.rows.map((r, i) => (over && over[i]) || r), K = Object.fromEntries([...sil.join('')].filter(ch => ch !== '.').map(ch => [ch, '#1e1726']));
     if (outline) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) sprite(ctx, sil, K, X + dx, Y + dy, flip);
     sprite(ctx, f.rows, Scene.BIRD_PAL[id], X, Y, flip, over);
   }
   function drawBirds() {
-    const comp = companion();
-    for (const id in BIRDS) { // ağaçtaki kuşlar
-      const st = birdSt[id], [bx, by] = BIRDS[id].branch;
-      if (id === comp) continue;
-      Object.assign(st, { x: bx, y: by, ready: true, wasHome: true, transit: false });
-      const X = Math.round(bx - cam.x) - 3, Y = Math.round(by - cam.y) - 5;
+    const tree = treeBirds();
+    for (const b of tree) { // ağaçtaki kuşlar
+      const [bx, by] = b.branch, X = Math.round(bx - cam.x) - 3, Y = Math.round(by - cam.y) - 5;
       if (X < -10 || X > VW + 10 || Y < -10 || Y > VH + 10) continue;
-      birdSprite(id, X, Y, bx > TREE[0] * T + 8, null, true);
+      birdSprite(flyKind(b.species), X, Y, bx > TREE[0] * T + 8, null, true);
     }
-    const st = birdSt[comp], f = BIRD_FLY[comp];
+    if (!Pet.bird()) return;
+    const kind = flyKind(Pet.info().species), st = petBird, f = BIRD_FLY[kind], branch = BRANCHES[tree.length];
     const dt = Math.min(0.1, Math.max(0, t - (st.lt ?? t))); st.lt = t;
     const sitting = player.seated, moving = player.moving && !sitting;
     st.still = moving ? 0 : st.still + dt;
-    const home = inYoldas(); // kuşhanede kendi dalına uçar
+    const home = inYoldas() && !!branch; // kuşhanede boş bir dala uçar
     const landed = home || sitting || st.still > 1.2, side = player.dir === 'left' ? 1 : -1;
     let tx = player.x + (landed ? side * 5 : side * 8), ty = player.y - (landed ? 5 : 17); // uçarken başının üstünde, durunca omzunda
-    if (home) [tx, ty] = BIRDS[comp].branch;
+    if (home) [tx, ty] = branch;
     // Kuşhaneye girip çıkınca ışınlanmasın: dalı ile omzun arasında kanat çırparak uçar. Yalnız ilk açılışta ve
     // merdiven gibi ani yer değiştirmelerde (uçuş sırasında değilse) doğrudan yerine konur.
     if (home !== st.wasHome) { st.transit = !!st.ready; st.wasHome = home; }
@@ -3141,7 +3256,7 @@ const Castle = (() => {
     if (!perched && !home) px(ctx, X + 1, Math.round(player.y - cam.y) - 1, 4, 1, 'rgba(40,25,30,0.15)');
     const flap = !perched && Math.floor(t * 10) % 2;
     const flip = st.transit ? tx < st.x : home ? tx > TREE[0] * T + 8 : player.dir === 'left';
-    birdSprite(comp, X, Y, flip, flap ? f.flap : null, home && perched); // dış hat yalnız ağaçtaki dalında
+    birdSprite(kind, X, Y, flip, flap ? f.flap : null, home && perched); // dış hat yalnız ağaçtaki dalında
     if (sitting && focusing() && Math.sin(t * 1.5) > 0.6) px(ctx, X + 6, Y - 2, 2, 1, '#d8d0ff'); // uyuyor
   }
   // Kuşhane süsleri: gökyüzünü gösteren kubbe camı, asılı fenerler, yerde tohumlar ve tüyler, gündüz ışık huzmeleri
@@ -3251,7 +3366,8 @@ const Castle = (() => {
     { kind: 'prop', x: 40 * T + 8, y: 3 * T + 15, draw: drawOrrery },
   ];
 
-  const petFollow = { x: 0, y: 0, trail: [] };
+  // Evcil hayvan: oyuncunun yürüdüğü yolu birkaç adım geriden izler (duvarlardan geçmez)
+  const petFollow = { x: 0, y: 0, trail: [], dir: 'right' };
   function updatePet() {
     const tr = petFollow.trail, lastP = tr[tr.length - 1];
     const d = lastP ? Math.hypot(player.x - lastP.x, player.y - lastP.y) : Infinity;
@@ -3261,7 +3377,7 @@ const Castle = (() => {
       return;
     }
     if (d >= 1) tr.push({ x: player.x, y: player.y });
-    while (tr.length > 16) { const p = tr.shift(); petFollow.x = p.x; petFollow.y = p.y; }
+    while (tr.length > 16) { const p = tr.shift(); if (p.x !== petFollow.x) petFollow.dir = p.x < petFollow.x ? 'left' : 'right'; petFollow.x = p.x; petFollow.y = p.y; }
   }
 
   function drawActor(a) {
@@ -3269,10 +3385,10 @@ const Castle = (() => {
     const x = Math.round(a.x - cam.x), y = Math.round(a.y - cam.y);
     if (a.kind === 'roam') {
       px(ctx, x - 4, y - 1, 8, 2, 'rgba(40,25,30,0.2)');
-      Scene.drawPet(ctx, x, y, a.info, t + a.x);
+      Scene.drawPet(ctx, x, y, a.info, t + a.phase, a.dir === 'left', true, a.path.length > 0 && a.wait <= 0);
     } else if (a.kind === 'pet') {
       px(ctx, x - 4, y - 1, 8, 2, 'rgba(40,25,30,0.2)');
-      Scene.drawPet(ctx, x, y, Pet.info(), t);
+      Scene.drawPet(ctx, x, y, Pet.info(), t, petFollow.dir === 'left', true, player.moving);
     } else if (a.kind === 'cat') {
       const step = a.moving && Math.floor(t * 8) % 2;
       px(ctx, x - 5, y - 1, 10, 2, 'rgba(40,25,30,0.2)');
@@ -3582,7 +3698,7 @@ const Castle = (() => {
     updatePet();
     const petActor = { kind: 'pet', x: petFollow.x, y: petFollow.y - 0.5 }; // aynı hizadaysa oyuncunun arkasında
     drawLake(); drawGrounds(); drawCamp(); drawAviary(); drawObservatory(); drawPlot(); drawWinter(); drawRooms(); drawPetals(); drawMagicGarden(); drawGlasses(); drawRings(); drawBalls(); drawOwlHearts(); drawHunt(); drawTrophies();
-    const actors = [...NPCS.filter(n => !FREE_FLYERS.has(n.kind)), player, petActor, ...othersMap.values(), ...roamers, ...CAMP_PROPS, ...OBS_PROPS].sort((a, b) => a.y - b.y);
+    const actors = [...NPCS.filter(n => !FREE_FLYERS.has(n.kind)), player, ...(Pet.bird() ? [] : [petActor]), ...othersMap.values(), ...roamers, ...CAMP_PROPS, ...OBS_PROPS].sort((a, b) => a.y - b.y);
     for (const a of actors) drawActor(a);
     drawBirds(); // yanındaki kuş omzunun üstünde, diğerleri kuşhanedeki ağaçta
     if (player.seated && Math.sin(t * 5) > 0.3) px(ctx, Math.round(player.x - cam.x + 5), Math.round(player.y - cam.y - 2), 1, 1, '#ffe9a0');
@@ -3590,6 +3706,7 @@ const Castle = (() => {
     CANDLES.forEach(([cx, cy], i) => drawCandle(cx, cy, i * 1.3));
     NPCS.filter(n => FREE_FLYERS.has(n.kind)).forEach(drawFlyer);
     drawQuestMarks();
+    drawWishes(); // kuşhanedeki hayvanların düşünce balonları
     drawMailOwl();
     drawLighting();
     drawFest(); // şenlik ışıkları karanlıkta da parlasın

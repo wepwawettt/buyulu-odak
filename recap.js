@@ -34,8 +34,8 @@ const Recap = (() => {
   // Evcil hayvanı küçük bir tuvale çizer (kartta ve resimde)
   function petCanvas() {
     const c = document.createElement('canvas');
-    c.width = 24; c.height = 16;
-    Scene.drawPet(c.getContext('2d'), 12, 15, { ...Pet.info(), sleepy: false, sad: false }, 0);
+    c.width = 24; c.height = 20;
+    Scene.drawPet(c.getContext('2d'), 12, 19, { ...Pet.info(), sleepy: false, sad: false }, 0);
     return c;
   }
 

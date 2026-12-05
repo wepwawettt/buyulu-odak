@@ -4,20 +4,40 @@
 // data.pet = yanındaki hayvan { id, sec, species, name, last }   data.stable = diğer hayvanların
 // data.petSeen = bulunan türler   data.eggFree = hediye yumurta sayısı
 const Pet = (() => {
-  // w: çıkma ağırlığı (az olan daha nadir)
+  // Nadirlik kademeleri: w çıkma ağırlığı (tür başına). Albüm ve hayvan listesi yaygından çok nadire dizilir.
+  // Yaygın türlerin her biri ~%13, az bulunurlar ~%8, nadirler ~%3, Anka ~%2 ihtimalle çıkar.
+  const RARITY = [{ name: 'Yaygın', w: 12 }, { name: 'Az bulunur', w: 7 }, { name: 'Nadir', w: 3 }, { name: 'Çok nadir', w: 1.5 }];
   const SPECIES = {
-    tilki: { name: 'Ay tilkisi', w: 14 }, pofuduk: { name: 'Pofuduk', w: 14 }, kurbaga: { name: 'Kurbağa', w: 14 },
-    tavsan: { name: 'Tavşan', w: 14 }, kirpi: { name: 'Kirpi', w: 14 },
-    baykus: { name: 'Baykuş', w: 9, rare: 'Az bulunur' }, ejder: { name: 'Ejderha', w: 5, rare: 'Nadir' },
-    anka: { name: 'Anka Kuşu', w: 3, rare: 'Çok nadir' },
+    kurbaga: { name: 'Kurbağa', r: 0 }, tavsan: { name: 'Tavşan', r: 0 }, kirpi: { name: 'Kirpi', r: 0 }, muhabbet: { name: 'Muhabbet kuşu', r: 0 },
+    tilki: { name: 'Ay tilkisi', r: 1 }, yildizkedi: { name: 'Yıldız kedisi', r: 1 }, semender: { name: 'Ateş semenderi', r: 1 }, sultan: { name: 'Sultan papağanı', r: 1 },
+    baykus: { name: 'Baykuş', r: 2 }, ejder: { name: 'Ejderha', r: 2 }, tekboynuz: { name: 'Tek boynuzlu at', r: 2 }, grifon: { name: 'Grifon', r: 2 },
+    anka: { name: 'Anka Kuşu', r: 3 },
   };
+  const rarityOf = sp => SPECIES[sp]?.r ?? 0;
+  const isBird = sp => !!SPECIES[sp] && Scene.petMove(sp) === 'perch'; // kuşlar (baykuş, anka dahil) omzunda, pervazda, ağaçta durur
   const STAGES = [
     { name: 'Yumurta', h: 0 }, { name: 'Yavru', h: 1 }, { name: 'Genç', h: 4 }, { name: 'Yetişkin', h: 12 }, // saat cinsinden toplam odak
   ];
   const EGG_PRICE = 25;
   const newEgg = () => ({ id: Date.now().toString(36), sec: 0, species: null, name: '', last: todayKey() });
-  const pet = () => (data.pet ||= newEgg());
-  const stable = () => (data.stable ||= []);
+  const pet = () => (stable(), data.pet ||= newEgg());
+  // İlmiye ve Cüneyt eskiden ayrı "yoldaş kuşlar"dı; artık koleksiyondaki yetişkin evcil hayvanlar (bir kez, sabit id ile)
+  const OLD_BIRDS = [{ id: 'ilmiye', species: 'sultan', name: 'İlmiye' }, { id: 'cuneyt', species: 'muhabbet', name: 'Cüneyt' }];
+  function stable() {
+    const list = (data.stable ||= []);
+    if (!data.birdsMoved) {
+      data.birdsMoved = true;
+      for (const b of OLD_BIRDS) if (data.pet?.id !== b.id && !list.some(q => q.id === b.id)) list.push({ ...b, sec: STAGES[3].h * 3600, last: todayKey(), egg: true });
+      if (data.petSeen) for (const b of OLD_BIRDS) if (!data.petSeen.includes(b.species)) data.petSeen.push(b.species);
+      delete data.companion;
+    }
+    if (!data.pofudukMoved) { // Pofuduk kaldırıldı: eskileri adı ve büyümesiyle yıldız kedisi olur
+      data.pofudukMoved = true;
+      for (const q of [data.pet, ...list]) if (q?.species === 'pofuduk') q.species = 'yildizkedi';
+      if (data.petSeen) data.petSeen = [...new Set(data.petSeen.map(s => (s === 'pofuduk' ? 'yildizkedi' : s)))];
+    }
+    return list;
+  }
   const seen = () => (data.petSeen ||= [data.pet, ...stable()].map(p => p?.species).filter(Boolean));
   const stageOf = p => STAGES.reduce((s, st, i) => (p.sec >= st.h * 3600 ? i : s), 0);
   const stage = () => stageOf(pet());
@@ -34,8 +54,8 @@ const Pet = (() => {
   // Çatlayınca tür: ağırlıklı rastgele; daha önce bulunmuşsa bir kez daha denenir (albüm dolsun)
   function roll() {
     const pick = () => {
-      let r = Math.random() * Object.values(SPECIES).reduce((a, s) => a + s.w, 0);
-      for (const [k, s] of Object.entries(SPECIES)) if ((r -= s.w) < 0) return k;
+      let r = Math.random() * Object.values(SPECIES).reduce((a, s) => a + RARITY[s.r].w, 0);
+      for (const [k, s] of Object.entries(SPECIES)) if ((r -= RARITY[s.r].w) < 0) return k;
       return 'tilki';
     };
     const a = pick();
@@ -56,7 +76,7 @@ const Pet = (() => {
     if (now === 1 && !p.species) {
       p.species = roll();
       if (!seen().includes(p.species)) seen().push(p.species);
-      const r = SPECIES[p.species].rare;
+      const r = rarityOf(p.species) ? RARITY[rarityOf(p.species)].name : '';
       toastLater(`Yumurtan çatladı! İçinden bir ${SPECIES[p.species].name} çıktı${r ? ` (${r.toLowerCase()}!)` : '!'} Odandaki yavruya tıklayıp ona ad koy.`);
     } else if (now === 3) {
       giftEggs();
@@ -91,24 +111,24 @@ const Pet = (() => {
     if (paid) data.coins -= EGG_PRICE; else data.eggFree--;
     stable().push(pet());
     data.pet = newEgg();
-    save(); render();
+    save(); render(); Scene.setPet(info()); // odadaki hayvan hemen değişsin
     toast('Yeni bir yumurta! 1 saat odaklan, içinden ne çıkacak bakalım.');
   }
   function choose(i) {
     const p = stable()[i];
     stable().splice(i, 1, pet());
     data.pet = p;
-    save(); render();
+    save(); render(); Scene.setPet(info());
     toast(`${titleOf(p)} artık yanında!`);
   }
 
   // Küçük bir tuvale hayvan resmi (albüm, liste). shadow: bulunmamış tür için siyah gölge
   function canvasOf(inf, shadow) {
     const c = document.createElement('canvas');
-    c.width = 22; c.height = 16;
+    c.width = 24; c.height = 20;
     const x = c.getContext('2d');
-    Scene.drawPet(x, 11, 15, inf, 0);
-    if (shadow) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#14101e'; x.fillRect(0, 0, 22, 16); }
+    Scene.drawPet(x, 12, 19, inf, 0);
+    if (shadow) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#14101e'; x.fillRect(0, 0, 24, 20); }
     c.className = 'pet-cv';
     return c;
   }
@@ -160,7 +180,9 @@ const Pet = (() => {
       box.insertAdjacentHTML('beforeend', '<h3>Diğer hayvanların</h3>');
       const ul = document.createElement('ul');
       ul.className = 'pet-list';
-      stable().forEach((q, i) => {
+      const order = stable().map((q, i) => i).sort((a, b) => rarityOf(stable()[a].species) - rarityOf(stable()[b].species)); // yaygından nadire
+      order.forEach(i => {
+        const q = stable()[i];
         const li = document.createElement('li');
         li.append(canvasOf(infoOf(q)));
         const s = document.createElement('span');
@@ -185,7 +207,7 @@ const Pet = (() => {
       const n = document.createElement('small');
       n.textContent = has ? s.name : '???';
       cell.append(n);
-      if (s.rare) { const r = document.createElement('i'); r.textContent = s.rare; cell.append(r); }
+      const r = document.createElement('i'); r.className = 'r' + s.r; r.textContent = RARITY[s.r].name; cell.append(r);
       grid.append(cell);
     }
     box.append(grid);
@@ -222,8 +244,12 @@ const Pet = (() => {
     return c;
   }
 
-  // Kalede bahçede dolaşan diğer hayvanlar (en fazla 4)
-  const roam = () => stable().filter(q => q.species).slice(0, 4).map(q => ({ id: q.id || titleOf(q), name: titleOf(q), info: infoOf(q) }));
+  // Kuşhanede yerde dolaşan diğer hayvanlar (en fazla 4) ve ağacın dallarındaki kuşlar (en fazla 4)
+  const brief = q => ({ id: q.id || titleOf(q), name: titleOf(q), species: q.species, info: infoOf(q) });
+  const roam = () => stable().filter(q => q.species && !isBird(q.species)).slice(0, 4).map(brief);
+  const birds = () => stable().filter(q => isBird(q.species)).slice(0, 4).map(brief);
+  // Kuşhanedeki ağaçtan bir kuşu yanına almak
+  const chooseId = id => { const i = stable().findIndex(q => (q.id || titleOf(q)) === id); if (i >= 0) choose(i); };
 
-  return { onFocus, info, click, setSad, title, render, roam };
+  return { onFocus, info, click, setSad, title, render, roam, birds, chooseId, isBird, bird: () => isBird(pet().species) && stage() > 0 };
 })();

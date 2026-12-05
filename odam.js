@@ -435,7 +435,7 @@ const Odam = (() => {
   // ---------- Tıklanabilir eşyalar ----------
   // Sahne 160x120 mantıksal piksel; alanlar [x0, y0, x1, y1]
   const SPOTS = [
-    { area: [35, 44, 47, 64], get label() { return Scene.companion() === 'cuneyt' ? 'Cüneyt · muhabbet kuşun' : 'İlmiye · sultan papağanın'; }, act: ilmiye },
+    { area: [35, 44, 47, 64], get label() { return `${Pet.title()} · evcil hayvanın`; }, act: ilmiye, when: () => Scene.companion() }, // yanındaki hayvan kuşsa pervazda
     { area: [116, 15, 128, 27], label: 'Baykuş · ortak oda', act: () => togglePanel(roomDlg, Room.renderPanel) },
     { area: [107, 66, 120, 81], label: 'İksir şişesi · iksir demle', act: () => togglePanel($('brewDlg'), renderBrew) },
     { area: [2, 80, 28, 108], label: 'Kazan · iksir demle', act: () => togglePanel($('brewDlg'), renderBrew), when: () => data.equipped.includes('cauldron') },
@@ -446,10 +446,10 @@ const Odam = (() => {
     { area: [136, 4, 146, 22], label: 'Mum · şömine sesi', act: () => toggleAmbient('fire') },
     { area: [114, 26, 152, 92], label: 'Kitaplık · kitapların ve istatistik', act: shelfInfo },
     { area: [44, 44, 96, 80], label: 'Sen · karakter ve kıyafet', act: () => togglePanel(charDlg, buildCharOptions) },
-    { area: [4, 100, 27, 119], label: 'Evcil hayvanın', act: () => Pet.click() },
+    { area: [4, 100, 27, 119], label: 'Evcil hayvanın', act: () => Pet.click(), when: () => !Scene.companion() },
     { area: [32, 82, 128, 100], label: 'Masa · görevlerin', act: () => { jump(document.querySelector('.tasks')); setTimeout(() => $('taskInput').focus(), 400); } },
   ];
-  // İlmiye: tıklayınca zıplar, tepeliğini kabartır, ıslık çalar ve bir şey söyler
+  // Pervazdaki kuş (yanındaki evcil hayvan kuşsa): tıklayınca zıplar, tepeliğini kabartır, ıslık çalar ve bir şey söyler
   const ILMIYE_LINES = [
     'İlmiye tepeliğini kabarttı: "Cik cik! Çalışıyor musun?"',
     'İlmiye ıslıkla bir şarkı tutturdu. 🎶',
@@ -465,12 +465,25 @@ const Odam = (() => {
     'Cüneyt tüylerini kabartıp küçük beyaz bir top gibi oldu.',
     'Cüneyt gagasını tıkırdatıp sana selam verdi.',
   ];
+  const OWL_LINES = [
+    '{n} başını neredeyse tam bir tur çevirip sana baktı.',
+    '{n}: "Huu-huu!" (Ders saati yaklaşıyor demek.)',
+    '{n} tüylerini kabartıp ağır ağır göz kırptı.',
+    '{n} pencereden geceyi gözlüyor; yıldızları sayıyor olmalı.',
+  ];
+  const ANKA_LINES = [
+    '{n} kanatlarını açtı; odaya sıcak bir ışık yayıldı.',
+    '{n} küçük bir kıvılcım hapşırdı. Neyse ki perdeler sağlam.',
+    '{n} tüylerini düzeltti, uçları alev gibi parladı.',
+    '{n} sana bakıp yumuşak bir ezgi mırıldandı.',
+  ];
   function ilmiye() {
     Scene.ilmiyeHop();
-    const focus = running && mode === 'focus', cun = Scene.companion() === 'cuneyt', name = cun ? 'Cüneyt' : 'İlmiye', lines = cun ? CUNEYT_LINES : ILMIYE_LINES;
-    toast(focus ? `${name} bir gözünü açtı, sonra yine uyudu. Odaklanmaya devam!` : lines[Math.floor(Math.random() * lines.length)]);
+    const kind = Scene.companion(), focus = running && mode === 'focus', name = Pet.title();
+    const lines = { ilmiye: ILMIYE_LINES, cuneyt: CUNEYT_LINES, baykus: OWL_LINES, anka: ANKA_LINES }[kind] || ILMIYE_LINES;
+    toast(focus ? `${name} bir gözünü açtı, sonra yine uyudu. Odaklanmaya devam!` : lines[Math.floor(Math.random() * lines.length)].replace(/İlmiye|Cüneyt|\{n\}/, name));
     const c = data.settings.sound && audio();
-    if (!c || focus) return;
+    if (!c || focus || (kind !== 'ilmiye' && kind !== 'cuneyt')) return; // ıslık yalnız papağanlarda
     [0, 0.14, 0.32].forEach((d, i) => { // sultan papağanı ıslığı
       const o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + d;
       o.type = 'sine'; o.frequency.setValueAtTime([1900, 2300, 1700][i], t0); o.frequency.exponentialRampToValueAtTime([2500, 2900, 2600][i], t0 + 0.11);

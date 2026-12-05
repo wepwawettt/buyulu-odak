@@ -125,94 +125,154 @@ const Scene = (() => {
   let theme = 'tas';
 
   // ---------- Evcil hayvan (yumurtadan çıkan sürpriz yaratık; oda ve kale birlikte kullanır) ----------
-  // K kontur  A ana renk  W karın/yüz  E göz  P burun/yanak  S yumurta beneği
+  // Yandan görünüş, sağa bakar (flip ile sola). Her türün kendi renginde koyu konturu (K) var.
+  // A ana renk  a gölge  h ışık  W karın/yüz  w karın gölgesi  E göz  P burun/gaga  p yanak/kulak içi  d ayak
+  // S, s, R, r, Y, e: türe özgü (diken, kanat, boynuz/ay, göz akı). Kuşlar (sultan, muhabbet) pervazdaki İlmiye/Cüneyt çizimini kullanır.
   const PET_PAL = {
-    tilki: { A: '#e8925a', W: '#fff0dc', P: '#6a3a3a' },
-    pofuduk: { A: '#c8a8e8', W: '#f4ecff', P: '#f6a6b0' },
-    kurbaga: { A: '#7ac06a', W: '#d8f0b0', P: '#e88a8a' },
-    tavsan: { A: '#e8dcd0', W: '#ffffff', P: '#f6a6b0' },
-    kirpi: { A: '#8a6a4a', S: '#7a5a3e', W: '#f0dcc0', P: '#3a2a2a' },
-    baykus: { A: '#8a6a4a', W: '#f0e0c0', P: '#e8a030' },
-    ejder: { A: '#5ab070', W: '#d8f0a0', P: '#2a4a2a', R: '#3a8a5a' },
-    anka: { A: '#e86a3a', W: '#ffd890', P: '#e3b23c', R: '#ffb030' },
+    tilki: { K: '#5a2418', A: '#e8884a', a: '#c0643a', h: '#f6aa6e', W: '#fff0dc', w: '#e8d0b8', E: '#2a1418', P: '#2a1418', p: '#f0a888', Y: '#ffe9a0', d: '#5a3020' },
+    tekboynuz: { K: '#5a5080', A: '#f4f0fa', a: '#cfc8e0', h: '#ffffff', m: '#f0a0d0', n: '#9ac0f0', o: '#f8e08a', Y: '#f0c840', y: '#fff6c0', E: '#2a2040', e: '#ffffff', p: '#f6b8d0', P: '#c8a0c0', d: '#a08cb0' },
+    yildizkedi: { K: '#14123a', A: '#2c2c6a', a: '#20205a', h: '#3e3e86', W: '#5a5aa0', s: '#fff6c0', Y: '#ffe070', y: '#fff8d0', E: '#ffe070', p: '#e890c0', P: '#e890c0' },
+    semender: { K: '#4a1408', A: '#e0502a', a: '#b03820', h: '#f07848', W: '#f8c848', s: '#5a1a0e', E: '#1a0a08', d: '#902a18' },
+    grifon: { K: '#3a2818', A: '#d8b070', a: '#b08850', h: '#ecd098', W: '#ffffff', w: '#d8d8e0', P: '#f0b020', E: '#1a1010', R: '#8a6040', r: '#6a4830', d: '#f0b020' },
+    kurbaga: { K: '#2a5a2a', A: '#7ac06a', a: '#5a9a4e', h: '#a8dc88', W: '#e8f4b8', w: '#c8dc98', E: '#1a2a1a', e: '#ffffff', p: '#f09090', s: '#4a8a40' },
+    tavsan: { K: '#6a5a5a', A: '#ece2d8', a: '#c8b8a8', h: '#ffffff', W: '#ffffff', p: '#f6a0b0', E: '#2a1a20', e: '#ffffff', P: '#e87890' },
+    kirpi: { K: '#3a2418', S: '#6a4a32', s: '#9a7450', A: '#b08860', a: '#8a6844', W: '#f4e0c4', w: '#dcc4a4', E: '#1a1010', P: '#1a1010', p: '#f0a0a0', d: '#5a3a28' },
+    baykus: { K: '#3a2618', A: '#9a7454', a: '#7a5a40', h: '#b89070', W: '#f4e6c8', w: '#dcc8a0', E: '#1a1010', Y: '#f0c030', P: '#e8a030' },
+    ejder: { K: '#1a4a2a', A: '#5ab070', a: '#3a8a5a', h: '#8ad898', W: '#e0f4a8', w: '#c0dc88', E: '#1a1a10', P: '#1a3a1a', R: '#a0dca8', r: '#6ab07a', Y: '#f0e0a0' },
+    anka: { K: '#5a1810', A: '#e8603a', a: '#c0402a', h: '#ff9058', W: '#ffd890', w: '#f0b860', E: '#1a0a08', P: '#e3b23c', R: '#ffb030', r: '#ff7a20', Y: '#fff0a0', d: '#e3b23c' },
   };
+  // Her tür: [yavru, genç/yetişkin]
   const PET_SPR = {
+    tilki: [
+      ['......K.K.', '.....KpKpK', '.K..KhYhAK', 'KWK.KAEAWP', 'KhAKKaEAWK', '.KAAKAAWK.', '..KhhAAWWK', '..KaAAAawK', '...KK.KK..'],
+      ['...........K.K..', '..........KpKpK.', '..........KhYhAK', '.KKK.....KhAEAAK', 'KWWhK...KAAAEAWP', 'KWhAK..KKaAAWWK.', '.KAAAAKhhhAWWWK.', '..KaAAAAAAAWWWK.', '...KaAAAAAAAWWK.', '...KaaaAAAAAawK.', '....KdK.KdKKdK..', '....KK..KK..KK..'],
+    ],
+    tekboynuz: [ // tek boynuzlu at: tombul, gökkuşağı yelesi, altın boynuz
+      ['........y..', '.......YK..', '.....KKYKK.', '....KmhAAAK', '...KmnAeEAK', '...KnoAEEpK', '..KmoAAAAPK', 'KKnmKAAAKK.', 'KoKAAAAAK..', '.KKaAAAaK..', '..KdK.KdK..'],
+      ['...........y..', '..........YK..', '.........YoK..', '.......KKYKK..', '......KmhAAAK.', '.....KmnAAeEAK', '.....KnoAAEEApK', '....KmoAAAAAAPK', '..KKnmKAAAAKK.', '.KmoKAAAAAAK..', 'KmnKAAAAAAAAK.', 'KnoKAAAAAAAAK.', '.KKKaAAAAAAaK.', '...KaAKKKaAK..', '...KdKK.KdKK..'],
+    ],
+    yildizkedi: [ // yıldız kedisi: gece mavisi tüylerde yıldızlar, kuyruğunun ucu parlar
+      ['.....K..K.', '....KpKKpK', '.Y..KAAAAK', 'KyK.KAEAEK', '.KK.KhAPAK', '.K.KAAAAK.', '..KAsAAaK.', '..KK.KK...'],
+      ['...........K..K.', '..........KpKKpK', '.Y........KAAAAK', 'KyK.......KAEAEK', '.KYK......KhAPAK', '..KK.....KAAAAK.', '...K..KKKAAAAK..', '...KKKAAsAAAWK..', '....KAsAAAAsWK..', '....KAAAAsAAAK..', '....KaAAAAAAaK..', '....KaK.KaKKaK..', '....KK..KK..KK..'],
+    ],
+    semender: [ // ateş semenderi
+      ['.....KKK..', '..KKKhAEK.', '.KAsAAAAAK', 'KAKWWWWWK.', 'K..KdKKdK.'],
+      ['...........KKK..', '.....KKKKKKhAAK.', '...KKhAsAAhAAEAK', '..KAAAAAAsAAAAAK', '.KAsAAAAAAAAAAK.', 'KAKKWWWWWWWWWK..', 'KK.KdK...KdK....', '...KK....KK.....'],
+    ],
+    grifon: [ // grifon: kartal başı, aslan gövdesi, minik kanatlar
+      ['......KKK.', '.....KWWEP', '.....KWWPP', '..KK.KWWK.', '.KRrKAAAAK', 'KrRKAAAAK.', '.K.KaAAaK.', '...KdK.KdK'],
+      ['..........KKK...', '.........KWWWK..', '.........KWWEWP.', '........KwWWWPP.', '........KwWWWK..', '...KK...KAWWK...', '..KRRK.KAAAAK...', '.KRrrRKAhAAAK...', 'KRrrRRAAAAAAK...', 'KRRRKAAAAAAAK...', '.KKKAAAAAAAAK...', 'KAKaAAaaaAAaK...', 'KKKaK.KdK.KaK...', '...KK..KK..KK...'],
+    ],
+    kurbaga: [ // önden bakar: kocaman gözler, pembe yanaklar, küçük gülümseme
+      ['.KKK.KKK.', 'KeEKKKeEK', 'KhAAAAAhK', 'KApKKKpAK', '.KAWWWAK.', 'KAKWWWKAK', '.K.KKK.K.'],
+      ['..KKK...KKK..', '.KeeEK.KeeEK.', '.KeEEKKKeEEK.', 'KhAAAAAAAAAhK', 'KAAAsAAAsAAAK', 'KApAAKKKAApAK', '.KAAAAAAAAAK.', '..KKAAAAAKK..', '.KAAKWWWKAAK.', 'KAAKWWWWWKAAK', '.KKK.KKK.KKK.'],
+    ],
+    tavsan: [ // küçük, yandan oturan, dik kulaklı, pamuk kuyruklu
+      ['..KK.K...', '..KpKpK..', '..KhAAAK.', '.KhAAAEpK', 'KhAAAAAPK', 'KWAAAAAK.', 'KWAAaaK..', '.KKKKdK..'],
+      ['....KK.....', '...KpK.KK..', '...KpKKpK..', '....KpKpK..', '....KhAAK..', '...KhAAeEK.', '..KhAAAEEpK', '.KhAAAAAAPK', 'KWAAAAAAAK.', 'KWAAAaaAK..', '.KKaKKKdK..'],
+    ],
     kirpi: [
-      ['.K.K.K..', 'KSKSKSK.', 'KSSSSSSK', 'KWEWWEWK', 'KWWPPWWK', '.KWWWWK.', '..K..K..'],
-      ['.K.K.K.K..', 'KSKSKSKSK.', 'KSSSSSSSSK', 'KSSSSSSSSK', 'KWWEWWEWWK', 'KWWWPPWWWK', '.KWWWWWWK.', '..KK..KK..'],
+      ['..K.K.K...', '.KsKsKsK..', 'KSsSSsSKK.', 'KSSSsSKWWK', '.KSSSKWEWP', '.KaAAAAwK.', '..KK.KK...'],
+      ['....K.K.K.K.....', '...KsKsKsKsK....', '.K.SsSSsSSsSK...', 'KsKSSSsSSSsSKK..', 'KSSSsSSSSsSKWWK.', 'KSsSSSSsSSKWWEWK', '.KSSSSSSSSKWpEWP', '.KSSSsSSSKWWWWK.', '..KaAAAAAAAWwK..', '...KdK.KdK.KdK..', '...KK..KK..KK...'],
     ],
     baykus: [
-      ['.K....K.', 'KAK..KAK', 'KAAAAAAK', 'KWEWWEWK', 'KAAPPAAK', 'KAWWWWAK', '.KKKKKK.'],
-      ['.K......K.', 'KAK....KAK', 'KAAAAAAAAK', 'KWWAAAAWWK', 'KWEWAAWEWK', 'KWWAPPAWWK', 'KAAWWWWAAK', 'KAWWWWWWAK', '.KAAAAAAK.', '..PP..PP..'],
+      ['.K......K.', 'KhK....KhK', 'KAAKKKKAAK', 'KWEWAAWEWK', 'KWEWPPWEWK', 'KAWAPPAWAK', 'KaAwAwAaK.', '.KaaaaaaK.', '..PP..PP..'],
+      ['.K........K.', '.KhK....KhK.', '.KAAKKKKAAK.', 'KAhhAAAAhhAK', 'KAWWWAAWWWAK', 'KWYEEWWYEEWK', 'KWYEEPPYEEWK', 'KAWWWPPWWWAK', 'KAAAwAwAwAAK', 'KaAwAwAwAwaK', 'KaaAAAAAAaaK', '.KaaaaaaaaK.', '..PP....PP..'],
     ],
     ejder: [
-      ['..K...K..', '.KAK.KAK.', 'KAAAAAAAK', 'KAEAAAEAK', 'KAAAPAAAK', '.KWWWWWK.', '..K...K..'],
-      ['...K...K...', '..KAK.KAK..', 'RKAAAAAAAKR', 'RRKAEAAEAKR', 'RRKAAPPAAKR', '.RKWWWWWKR.', '..KWWWWWK..', '..KK...KK..'],
+      ['......KY..', '..KK.KAAK.', '.KRRKKhEAK', '.KRrKAAEPK', 'KhAAKAAAK.', 'KaAAAWwWK.', '.KAAAAWWK.', '.KaKKaKK..'],
+      ['...........Y.Y..', '..........KYKYK.', '....KK...KhhhAK.', '...KRRK..KhAEAAK', '..KRrRRKKAAAEAPK', '..KRrRRKAAAAWWK.', '..KRrRKAhAAWWK..', '.K.KKKAhAAWwWK..', 'KhK.KAAAAAWwWK..', 'KAAKAAAAAAWwWK..', '.KAAAAAAAAAAK...', '..KKaaKaaKaaK...', '....KK.KK.KK....'],
     ],
     anka: [
-      ['..K..K..', '.KAKKAK.', 'KAAAAAAK', 'KAEAAEAK', 'KAAPPAAK', '.KWWWWK.', '..P..P..'],
-      ['..R.RR.R..', '...KRRK...', '..KAAAAK..', '.KAEAAEAK.', '.KAAPPAAK.', 'KRAWWWWARK', 'KRAWWWWARK', '.KAAAAAAK.', '..PP..PP..'],
+      ['......Y.Y.', '.....KRKRK', '...Y.KhAAK', '..KRKKhEAK', '.KRrKAAEPK', 'KRrAKAAAK.', '.KAAAAWWK.', '..KaAAAwK.', '...dK.dK..'],
+      ['...........Y.Y.Y.', '............KRKRK', '...........KhhAAK', '.....Y.....KhAEAK', '...KrK....KAAAEAP', '..KRrRK..KAAAAAK.', '.KRrRRRKKAAAAWK..', 'KRrRRAAKAhAAWWK..', 'KRRAAAhAAAAWWWK..', 'rKRAAAAAAAWWWWK..', 'RrKKaAAAAAWwWK...', '.Rr.KaaaaaaKK....', '..Y...dK..dK.....'],
     ],
     egg: ['..KKK..', '.KWWWK.', 'KWWSWWK', 'KWWWWSK', 'KSWWWWK', 'KWWSWWK', '.KWWWK.', '..KKK..'],
-    tilki: [
-      ['.K....K.', 'KAK..KAK', 'KAAAAAAK', 'KAEAAEAK', 'KWWAAWWK', '.KWWWWK.', '..K..K..'],
-      ['.K....K....', 'KAK..KAK...', 'KAAAAAAK...', 'KAEAAEAK.K.', 'KWWAAWWKKAK', '.KWWWWKKAAK', '.KAAAAAAAWK', '.KAAAAAAKK.', '..KK..KK...'],
+  };
+  // Uçarken kanat çırpma karesi (satır no -> satır), [yavru, büyük]
+  const PET_FLAP = {
+    ejder: [
+      { 1: '.....KAAK.', 2: '....KKhEAK', 3: '.KKKKAAEPK', 4: 'KRrRKAAAK.' },
+      { 2: '.........KhhhAK.', 3: '.........KhAEAAK', 4: '........KAAAEAPK', 5: '...KKKKKAAAAWWK.', 6: '.KRrRRRKhAAWWK..', 7: 'KRrRKKAhAAWwWK..' },
     ],
-    pofuduk: [
-      ['..KKKK..', '.KAAAAK.', 'KAAAAAAK', 'KAEAAEAK', 'KAPAAPAK', '.KAAAAK.', '..K..K..'],
-      ['...KKKK...', '.KKAAAAKK.', 'KAAAAAAAAK', 'KAAEAAEAAK', 'KAPAAAAPAK', 'KAAAAAAAAK', '.KAAAAAAK.', '..KKAAKK..', '..K....K..'],
-    ],
-    kurbaga: [
-      ['.KK..KK.', 'KWEKKWEK', 'KAAAAAAK', 'KAPAAPAK', 'KAWWWWAK', '.KK..KK.'],
-      ['.KKK..KKK.', 'KWEAKKWEAK', 'KAAAAAAAAK', 'KAPAAAAPAK', 'KAAWWWWAAK', 'KAWWWWWWAK', '.KAAKKAAK.', 'KK.K..K.KK'],
-    ],
-    tavsan: [
-      ['.KK..KK.', 'KPK..KPK', 'KPK..KPK', 'KAAKKAAK', 'KAAAAAAK', 'KAEAAEAK', 'KAPAAPAK', '.KAWWAK.', '..K..K..'],
-      ['.KK....KK.', 'KPK....KPK', 'KPAK..KAPK', '.KAKKKKAK.', 'KAAAAAAAAK', 'KAAEAAEAAK', 'KAPAAAAPAK', '.KAAWWAAK.', 'KAAAWWAAAK', 'KAAAAAAAAK', '.KK.KK.KK.'],
+    grifon: [ // ara sıra kanat çırpar (yalnız büyükken)
+      {},
+      { 1: '.K.......KWWWK..', 2: 'KRK......KWWEWP.', 3: 'KRrK....KwWWWPP.', 4: '.KRrK...KwWWWK..', 5: '..KRrK..KAWWK...', 6: '...KRrK.KAAAAK..', 7: '....KRRKAhAAK...', 8: '....KAAAAAAAK...', 9: '...KAAAAAAAAK...' },
     ],
   };
-  // info: { species, stage (0 yumurta, 1 yavru, 2 genç, 3 yetişkin), sleepy, cape }
-  // (cx, by): ayakların ortası
-  function drawPet(c, cx, by, info, time) {
+  // Hayvana göre duruş: walk yerde yürür, hop zıplayarak, fly uçar,
+  // perch kuş gibi: kalede omzunda, odada pencere pervazında, kuşhanede ağaçta
+  const PET_MOVE = { kurbaga: 'hop', tavsan: 'hop', ejder: 'fly', baykus: 'perch', anka: 'perch', sultan: 'perch', muhabbet: 'perch' };
+  const petMove = sp => PET_MOVE[sp] || 'walk';
+  const BIRD_SPECIES = { sultan: 'ilmiye', muhabbet: 'cuneyt', baykus: 'baykus', anka: 'anka' }; // tünekleyen tür -> omuz/dal çizimi
+  const mirror = (rows, w) => rows.map(r => [...r.padEnd(w, '.')].reverse().join(''));
+  // info: { species, stage (0 yumurta, 1 yavru, 2 genç, 3 yetişkin), sleepy, sad, cape }
+  // (cx, by): ayakların ortası (havada duranlar için yerdeki gölgenin yeri); flip: sola bakar
+  // live: odada/kalede canlı (havadakiler yükselir, zıplayanlar yürürken zıplar); moving: o an yürüyor mu
+  function drawPet(c, cx, by, info, time, flip, live, moving) {
     if (!info) return;
-    if (!info.stage) { // yumurta: ara sıra sallanır
+    const sp = info.species === 'pofuduk' ? 'yildizkedi' : info.species; // eski Pofuduk'lar (arkadaşın odasında da) yıldız kedisi oldu
+    if (!info.stage || !PET_SPR[sp]) { // yumurta: ara sıra sallanır
       const wob = Math.sin(time * 9) > 0.7 && Math.sin(time * 0.9) > 0.4 ? (Math.sin(time * 30) > 0 ? 1 : -1) : 0;
       sprite(c, PET_SPR.egg, { K: '#5a4050', W: '#f4ecdc', S: '#b8a0d8' }, Math.round(cx - 3 + wob), Math.round(by - 8));
       return;
     }
-    const rows = PET_SPR[info.species][info.stage >= 2 ? 1 : 0];
-    const w = rows[0].length, h = rows.length;
-    const bob = info.sleepy || info.sad ? 0 : Math.sin(time * 4) > 0.3 ? 1 : 0;
-    const ox = Math.round(cx - w / 2), oy = Math.round(by - h - bob);
-    const pal = { K: '#5a4050', E: info.sleepy ? '#5a4050' : '#2a1e2e', ...PET_PAL[info.species] };
+    const big = info.stage >= 2 ? 1 : 0, mv = petMove(sp), awake = !info.sleepy && !info.sad;
+    let base = PET_SPR[sp][big];
+    const flapNow = sp !== 'grifon' || Math.sin(time * 0.9) > 0.8; // grifon arada bir çırpar
+    const flap = PET_FLAP[sp] && live && awake && flapNow && Math.floor(time * 7) % 2 ? PET_FLAP[sp][big] : null;
+    if (flap) base = base.map((r, i) => flap[i] || r);
+    const step = live && moving && mv === 'walk' && awake ? Math.floor(time * 8) % 2 : 0; // yürürken adım: ayaklar kayar, gövde iner kalkar
+    if (step) base = base.map((r, i) => (i !== base.length - 1 ? r : r.endsWith('.') ? '.' + r.slice(0, -1) : r.slice(1) + '.'));
+    const w = Math.max(...base.map(r => r.length)), h = base.length, rows = flip ? mirror(base, w) : base;
+    let lift = 0;
+    if (live && mv === 'fly') lift = (awake ? 9 : 2) + Math.round(Math.sin(time * 3) * 1.5);
+    else if (live && mv === 'hop' && moving) lift = Math.round(Math.abs(Math.sin(time * 9)) * 3);
+    if (lift) { c.fillStyle = 'rgba(30,20,40,0.22)'; c.fillRect(Math.round(cx - 3), Math.round(by - 1), 6, 1); } // havadayken yerdeki gölgesi
+    const bob = lift || !awake ? 0 : live && moving && mv === 'walk' ? step : Math.sin(time * 4) > 0.3 ? 1 : 0;
+    const ox = Math.round(cx - w / 2), oy = Math.round(by - h - bob - lift);
+    const pal = { K: '#3a2838', E: '#1a1220', ...PET_PAL[sp] };
+    if (info.sleepy) pal.E = pal.K;
     sprite(c, rows, pal, ox, oy);
+    const P = (dx, dy, ww, hh, col) => px(c, flip ? ox + w - dx - ww : ox + dx, oy + dy, ww, hh, col); // yöne göre aynalanan süs
     if (info.stage === 3) {
-      if (info.species === 'tavsan') { // omuzlardan sarkan pelerin ve altın toka
+      if (sp === 'tavsan') { // sırtında bina renginde pelerin, boynunda altın toka
         const cape = info.cape || '#9c1c1c';
-        px(c, ox - 1, oy + 7, 2, 4, cape); px(c, ox + w - 1, oy + 7, 2, 4, cape);
-        px(c, ox + 1, oy + 7, 2, 1, cape); px(c, ox + w - 3, oy + 7, 2, 1, cape);
-        px(c, ox + 4, oy + 8, 2, 1, '#e3b23c');
-      } else if (info.species === 'tilki') { // kuyrukta parlayan yıldızlar
-        if (Math.sin(time * 3) > -0.2) px(c, ox + w - 2, oy + 3, 1, 1, '#fff6a0');
-        if (Math.sin(time * 3 + 2) > -0.2) px(c, ox + w, oy + 6, 1, 1, '#fff6a0');
-      } else if (info.species === 'pofuduk') { // taç ve minik kanatlar
-        px(c, ox + 3, oy - 2, 4, 1, '#e3b23c'); px(c, ox + 3, oy - 3, 1, 1, '#e3b23c'); px(c, ox + 6, oy - 3, 1, 1, '#e3b23c');
-        px(c, ox - 2, oy + 3, 2, 2, '#ffffff'); px(c, ox + w, oy + 3, 2, 2, '#ffffff');
-      } else if (info.species === 'kirpi') { // dikenlerinde elma
-        px(c, ox + 5, oy - 1, 2, 2, '#e04848'); px(c, ox + 6, oy - 2, 1, 1, '#4a8a3a');
-      } else if (info.species === 'baykus') { // mezuniyet kepi
-        px(c, ox + 2, oy - 1, w - 4, 1, '#1c1c2a'); px(c, ox + 3, oy - 2, w - 6, 1, '#2a2a3a'); px(c, ox + w - 3, oy - 1, 1, 3, '#e3b23c');
-      } else if (info.species === 'ejder') { // burnundan duman
+        P(2, 7, 3, 1, cape); P(1, 8, 3, 2, cape); P(5, 7, 1, 1, '#e3b23c');
+      } else if (sp === 'tilki') { // kuyruğunun ucunda parlayan yıldızlar
+        if (Math.sin(time * 3) > -0.2) P(0, 2, 1, 1, '#fff6a0');
+        if (Math.sin(time * 3 + 2) > -0.2) P(4, 3, 1, 1, '#fff6a0');
+      } else if (sp === 'tekboynuz') { // boynuzunun ucu ışıldar
+        if (Math.sin(time * 3) > 0) P(13, 0, 1, 1, '#fff6c0');
+        if (Math.sin(time * 3 + 2.5) > 0) P(9, 1, 1, 1, '#fff6c0');
+      } else if (sp === 'yildizkedi') { // üstünden yükselen yıldız tozu
+        for (let i = 0; i < 3; i++) {
+          const k = (time * 0.5 + i / 3) % 1;
+          c.globalAlpha = 1 - k; P(5 + i * 3, 6 - Math.round(k * 9), 1, 1, '#fff6c0'); c.globalAlpha = 1;
+        }
+      } else if (sp === 'semender') { // sırtında titreşen alevler
+        for (let i = 0; i < 3; i++) {
+          const hh = 1 + ((Math.floor(time * 8) + i) % 2);
+          P(6 + i * 2, 1 - hh, 1, hh, '#ff9a30'); P(6 + i * 2, 1 - hh, 1, 1, '#ffe070');
+        }
+      } else if (sp === 'grifon') { // boynunda yakutlu altın tasma
+        P(9, 5, 3, 1, '#e3b23c'); P(10, 5, 1, 1, '#e04860');
+      } else if (sp === 'kirpi') { // dikenlerinde elma
+        P(6, -1, 2, 2, '#e04848'); P(7, -2, 1, 1, '#4a8a3a');
+      } else if (sp === 'baykus') { // mezuniyet kepi
+        P(2, -1, 8, 1, '#1c1c2a'); P(3, -2, 6, 1, '#2a2a3a'); P(9, -1, 1, 3, '#e3b23c');
+      } else if (sp === 'ejder') { // burnundan duman
         const k = (time * 0.8) % 1;
-        if (k < 0.7) { c.globalAlpha = 0.7 - k; px(c, ox + 4 + Math.round(k * 2), oy + 2 - Math.round(k * 8), 2, 2, '#c8c8d0'); c.globalAlpha = 1; }
-      } else if (info.species === 'anka') { // kanatlarında kıvılcım
-        if (Math.sin(time * 4) > 0) px(c, ox - 1, oy + 4, 1, 1, '#fff0a0');
-        if (Math.sin(time * 4 + 2) > 0) px(c, ox + w, oy + 5, 1, 1, '#fff0a0');
-      } else if (info.species === 'kurbaga') { // büyücü şapkası
-        px(c, ox + 2, oy - 1, 6, 1, '#4a4068'); px(c, ox + 3, oy - 2, 4, 1, '#6a5e90'); px(c, ox + 4, oy - 4, 2, 2, '#6a5e90'); px(c, ox + 5, oy - 5, 1, 1, '#e3b23c');
+        if (k < 0.7) { c.globalAlpha = 0.7 - k; P(13 + Math.round(k * 2), 2 - Math.round(k * 8), 2, 2, '#c8c8d0'); c.globalAlpha = 1; }
+      } else if (sp === 'anka') { // kanatlarında kıvılcım
+        if (Math.sin(time * 4) > 0) P(0, 6, 1, 1, '#fff0a0');
+        if (Math.sin(time * 4 + 2) > 0) P(3, 3, 1, 1, '#fff0a0');
+      } else if (sp === 'kurbaga') { // büyücü şapkası
+        P(3, 0, 7, 1, '#3a3058'); P(4, -1, 5, 1, '#e3b23c'); P(4, -2, 5, 1, '#6a5e90'); P(5, -3, 3, 1, '#6a5e90');
+        P(5, -4, 2, 1, '#6a5e90'); P(6, -5, 1, 1, '#6a5e90'); P(7, -6, 1, 1, '#6a5e90'); P(6, -2, 1, 1, '#e3b23c');
       }
     }
-    if (info.sleepy && Math.sin(time * 1.5) > 0) px(c, ox + w, oy - 3, 2, 1, '#c8c8e8'); // uyuyor (z)
+    if (info.sleepy && Math.sin(time * 1.5) > 0) P(w, -3, 2, 1, '#c8c8e8'); // uyuyor (z)
     if (info.sad && !info.sleepy) { // üzgün: gözünden süzülen minik gözyaşı
       const eye = rows.findIndex(r => r.includes('E')), ex = rows[eye].indexOf('E');
       px(c, ox + ex, oy + eye + 1 + (Math.floor(time * 2) % 3), 1, 1, '#7ab8f0');
@@ -227,11 +287,11 @@ const Scene = (() => {
   let pet = null, chart = false; // evcil hayvan bilgisi, duvardaki yıldız haritası
   // Ortak odada misafirken oda sahibinin odası çizilir: eşyalar, tema, manzara, kitaplık, harita, iksir ve hayvan onun.
   // Kendi ayarlarımız "own"da saklanır; oda sahibinin odası kalkınca geri gelir. Üstümüzdeki gözlük/şapka hep bizim.
-  const own = { items: [], theme: 'tas', view: 'kale', books: 0, chart: false, brew: null, pet: null, companion: 'ilmiye' };
+  const own = { items: [], theme: 'tas', view: 'kale', books: 0, chart: false, brew: null, pet: null };
   let hostRoom = null;
   function applyRoom() {
     const r = hostRoom || own, rebuild = r.theme !== theme || r.view !== view || r.books !== books || r.chart !== chart;
-    items = r.items; theme = r.theme; view = r.view; books = r.books; chart = r.chart; brew = r.brew; pet = r.pet; companion = r.companion || 'ilmiye';
+    items = r.items; theme = r.theme; view = r.view; books = r.books; chart = r.chart; brew = r.brew; pet = r.pet; companion = (pet && pet.stage && BIRD_SPECIES[pet.species]) || null;
     if (rebuild && bg) buildBg();
   }
   const FRIEND_X = 86;
@@ -1278,11 +1338,19 @@ const Scene = (() => {
   ];
   const CUNEYT_PAL = { K: '#3a3a4a', W: '#f6f6f8', w: '#dcdce4', g: '#9a9aaa', b: '#c4d0e8', C: '#6a6ad0', B: '#f0c030', E: '#141018', F: '#e8a8b0', T: '#d4d8e4', t: '#a8b0c4', Y: '#c8961e', c: '#a0a0f0' };
   const CUNEYT_SLEEP = { 3: '...KWWWWKWK.' }, CUNEYT_BLINK = { 3: '...KWWWWKWK.' };
-  const BIRD_PAL = { ilmiye: { ...ILMIYE_PAL, W: '#ece2b8' }, cuneyt: CUNEYT_PAL };
-  let companion = 'ilmiye';
+  const BIRD_PAL = { ilmiye: { ...ILMIYE_PAL, W: '#ece2b8' }, cuneyt: CUNEYT_PAL, // omuzdaki/daldaki küçük çizimlerin renkleri (map.js BIRD_FLY)
+    baykus: { a: '#7a5a40', A: '#9a7454', W: '#f4e6c8', w: '#dcc8a0', E: '#1a1010', P: '#e8a030', d: '#e8a030' },
+    anka: { Y: '#fff0a0', R: '#ffb030', r: '#ff7a20', A: '#e8603a', a: '#c0402a', h: '#ff9058', W: '#ffd890', E: '#1a0a08', P: '#e3b23c' } };
+  // Kuşlar da yumurtadan çıkan evcil hayvan türü: yavrusu küçük, büyüyünce pervazdaki çizimin aynısı
+  PET_SPR.sultan = [['...y....', '..yy....', '..yKKK..', '.KGYYYK.', '.KGYYEYB', '.KGYOOK.', 'KGGGGK..', 'KgGWgK..', '.KFKF...'], ILMIYE];
+  PET_SPR.muhabbet = [['..KKKK..', '.KWWWWK.', '.KWWWEWK', '.KWWWWcC', '..KWWWB.', '.KWgwWK.', '.KWgwWK.', '..KFKF..'], CUNEYT];
+  PET_PAL.sultan = ILMIYE_PAL; PET_PAL.muhabbet = CUNEYT_PAL;
+  let companion = null; // yanındaki hayvan tünekleyen türse pervazda oturur (BIRD_SPECIES çizimi), değilse null
   const ILMIYE_X = 36, ILMIYE_Y = 47;
   let ilmiyeHop = -9;
   function drawIlmiye() {
+    if (!companion) return;
+    if (pet.stage < 2 || (companion !== 'ilmiye' && companion !== 'cuneyt')) return drawPet(ctx, ILMIYE_X + 5, ILMIYE_Y + 15, pet, t); // yavru kuş, baykuş, anka pervazda
     if (companion === 'cuneyt') return drawCuneyt();
     const hop = t - ilmiyeHop < 1.2, sleep = state === 'focus' && !hop;
     const bob = hop ? -Math.round(Math.abs(Math.sin((t - ilmiyeHop) * 9)) * 3) : state === 'break' && Math.sin(t * 5) > 0.3 ? -1 : 0;
@@ -1368,7 +1436,7 @@ const Scene = (() => {
       drawDesk();
       drawDeskItems();
       drawItems('front');
-      if (!iconMode) drawPet(ctx, 15, 117, pet, t);
+      if (!iconMode && !companion) drawPet(ctx, 15, 117, pet, t, false, true); // tünekleyen türse pervazda oturur
       drawParticles(acc);
       drawZzz();
       if (duo()) drawZzz(FRIEND_X, 0.3);
@@ -1426,7 +1494,6 @@ const Scene = (() => {
         items: own.items.filter(id => ITEMS[id] && ITEMS[id].layer !== 'char'), theme: own.theme, view: own.view, books: own.books, chart: own.chart,
         brew: own.brew ? { level: Math.round(own.brew.level * 100) / 100, color: own.brew.color, done: !!own.brew.done } : null,
         pet: p ? { species: p.species || null, stage: p.stage || 0, sleepy: !!p.sleepy, sad: !!p.sad, ...(p.cape && { cape: p.cape }) } : null,
-        companion: own.companion,
       };
     },
     // Ortak odada misafirken oda sahibinin odası (ağdan geldiği için burada doğrulanır); null = kendi odam
@@ -1439,7 +1506,7 @@ const Scene = (() => {
         items: (Array.isArray(r.items) ? r.items : []).filter(id => ITEMS[id] && ITEMS[id].layer !== 'char'),
         theme: THEMES[r.theme] ? r.theme : 'tas',
         view: ['kale', 'gol', 'orman', 'dag', 'deniz'].includes(r.view) ? r.view : 'kale',
-        books: n(r.books, 0, 999), chart: !!r.chart, companion: r.companion === 'cuneyt' ? 'cuneyt' : 'ilmiye',
+        books: n(r.books, 0, 999), chart: !!r.chart,
         brew: b && hex(b.color) ? { level: Math.min(1, Math.max(0, +b.level || 0)), color: hex(b.color), done: !!b.done } : null,
         pet: p && (p.stage === 0 || PET_SPR[p.species]) ? { species: PET_SPR[p.species] ? p.species : null, stage: n(p.stage, 0, 3), sleepy: !!p.sleepy, sad: !!p.sad, ...(hex(p.cape) && { cape: hex(p.cape) }) } : null,
       };
@@ -1465,8 +1532,7 @@ const Scene = (() => {
     FRIEND_HEAD: { x: (FRIEND_X + 13) / W, y: 44 / H }, // isim etiketi için oran
     icon,
     ilmiyeHop() { ilmiyeHop = t; },
-    ILMIYE, ILMIYE_PAL, BIRD_PAL,
-    setCompanion(id) { own.companion = id === 'cuneyt' ? 'cuneyt' : 'ilmiye'; applyRoom(); },
+    ILMIYE, ILMIYE_PAL, BIRD_PAL, BIRD_SPECIES, petMove,
     companion: () => companion,
     setState(s) { if (s !== state) { state = s; if (s !== 'focus') particles = []; } },
   };
